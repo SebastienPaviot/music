@@ -1,5 +1,10 @@
 # Seb Easy DAW
 
+### ▶ [Ouvrir l'application](https://sebastienpaviot.github.io/music/)
+
+[![Essayer en ligne](https://img.shields.io/badge/essayer_en_ligne-%E2%96%B6-f0a92b?style=for-the-badge)](https://sebastienpaviot.github.io/music/)
+[![Sans dépendance](https://img.shields.io/badge/100%25-navigateur-22c8b5?style=for-the-badge)](#)
+
 Séquenceur 8 pistes qui tient dans une page web. Tous les instruments sont **synthétisés à la
 volée** par l'API Web Audio : pas un seul échantillon audio, pas une bibliothèque de son.
 
@@ -7,9 +12,10 @@ Tout s'exécute **dans le navigateur**. Aucun calcul, aucune donnée ne part ail
 
 ## Essayer en ligne
 
-**https://sebastienpaviot.github.io/music/**
+→ **https://sebastienpaviot.github.io/music/**
 
-Tout tourne dans votre onglet. Seule la voix parlée est absente (voir plus bas).
+Rien à installer : tout tourne dans votre onglet. Le micro fonctionne (le site est en HTTPS).
+Seule la voix parlée est absente, faute du dossier `tts/` — voir plus bas.
 
 ## Démarrer chez soi
 
