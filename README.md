@@ -5,7 +5,13 @@ volée** par l'API Web Audio : pas un seul échantillon audio, pas une biblioth�
 
 Tout s'exécute **dans le navigateur**. Aucun calcul, aucune donnée ne part ailleurs.
 
-## Démarrer
+## Essayer en ligne
+
+**https://sebastienpaviot.github.io/music/**
+
+Tout tourne dans votre onglet. Seule la voix parlée est absente (voir plus bas).
+
+## Démarrer chez soi
 
 Double-cliquez sur `daw.html`, et c'est parti.
 
