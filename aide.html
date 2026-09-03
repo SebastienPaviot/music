@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aide — Seb Easy DAW</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#141a24; --panel2:#1b2330; --line:#232c3a; --line2:#39455a;
+  --txt:#e8eef7; --dim:#8b98ab; --vert:#22c8b5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:14px/1.65 ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:#7fd3c6}
+.titlebar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 16px 9px;
+  background:linear-gradient(180deg,#19212e,#131a24);border-bottom:1px solid var(--line)}
+.brand{margin:0;font-weight:700;letter-spacing:.26em;font-size:15px;color:#cbd8e9;text-align:center}
+.brand b{color:var(--vert);letter-spacing:0}
+.lien{background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:6px 10px;
+  color:var(--txt);text-decoration:none;font-size:13px;justify-self:end}
+.lien:hover{background:#26303f;border-color:#4d5c74}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 22px 60px;display:grid;
+  grid-template-columns:210px 1fr;gap:30px;align-items:start}
+nav{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:12px 10px;font-size:13px}
+nav a{display:block;padding:5px 9px;border-radius:7px;color:var(--dim);text-decoration:none}
+nav a:hover{background:var(--panel2);color:var(--txt)}
+h1.page{margin:0 0 4px;font-size:23px}
+.chapeau{color:var(--dim);margin:0 0 26px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:16px 20px 20px;margin-bottom:14px}
+section h2{margin:0 0 10px;font-size:16px;color:var(--vert)}
+section h3{margin:18px 0 6px;font-size:13.5px;color:#cbd8e9}
+p{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:20px}
+li{margin-bottom:5px}
+kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
+  padding:1px 6px;font-size:12px;font-family:inherit}
+code{background:#101722;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px;
+  font-family:ui-monospace,Consolas,monospace}
+table{border-collapse:collapse;width:100%;margin:6px 0 12px;font-size:13px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+td:first-child{white-space:nowrap;width:1%}
+.note{border-left:3px solid var(--vert);background:rgba(34,200,181,.06);
+  border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;color:#cfe0dd;font-size:13.5px}
+.attention{border-left-color:#f0a92b;background:rgba(240,169,43,.07);color:#e8d6b4}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <span></span>
+  <h1 class="brand"><b>◼</b> SEB EASY DAW</h1>
+  <span style="justify-self:end;display:flex;gap:7px"><a class="lien" href="exemples.html">Exemples</a><a class="lien" href="daw.html">← Séquenceur</a></span>
+</div>
+
+<div class="wrap">
+<nav>
+  <a href="#demarrer">Démarrer</a>
+  <a href="#pistes">Les pistes</a>
+  <a href="#grille">La grille</a>
+  <a href="#copier">Sélection et copie</a>
+  <a href="#instruments">Les instruments</a>
+  <a href="#effets">Réverbe et écho</a>
+  <a href="#morceau">Réglages du morceau</a>
+  <a href="#voix">Enregistrement</a>
+  <a href="#voco">Vocodeur</a>
+  <a href="#exporter">Exporter</a>
+  <a href="#raccourcis">Raccourcis</a>
+  <a href="#savoir">Bon à savoir</a>
+</nav>
+
+<main>
+<h1 class="page">Aide</h1>
+<p class="chapeau">Un séquenceur à huit pistes qui fabrique tous ses sons lui-même : aucun échantillon,
+que de la synthèse dans le navigateur.</p>
+
+<section id="demarrer">
+  <h2>Démarrer en trois clics</h2>
+  <ul>
+    <li>Ouvre <b>Exemples</b> en haut à droite et charge un morceau : il arrive prêt à jouer.</li>
+    <li>Appuie sur <kbd>▶</kbd> ou sur <kbd>Espace</kbd>.</li>
+    <li>Clique sur une carte de piste pour l’éditer, puis clique dans la grille pour ajouter des notes.</li>
+  </ul>
+  <p>Ton travail est sauvegardé automatiquement dans le navigateur : tu le retrouves à la prochaine ouverture.</p>
+</section>
+
+<section id="pistes">
+  <h2>Les pistes</h2>
+  <p>Huit pistes indépendantes, chacune avec son instrument, son volume et ses effets.
+     Les quatre dernières démarrent vides et en sourdine.</p>
+  <ul>
+    <li><b>Menu instrument</b> : classé par famille (batterie et percussions, claviers, guitares, basse, vents, synthés, voix).</li>
+    <li><b>Vol / Rev / Écho</b> : volume de la piste, dosage vers la réverbe, dosage vers l’écho.</li>
+    <li><b>M</b> coupe la piste, <b>S</b> l’écoute seule (plusieurs S possibles).</li>
+    <li>La bandelette colorée sous les réglages résume le motif ; elle s’allume au pas joué.</li>
+    <li>Cliquer une carte ouvre son éditeur en dessous ; <kbd>1</kbd> à <kbd>8</kbd> font la même chose.</li>
+  </ul>
+</section>
+
+<section id="grille">
+  <h2>La grille</h2>
+  <p>L’axe horizontal est le temps, découpé en pas (des doubles-croches). L’axe vertical dépend de l’instrument :
+     les hauteurs de notes pour un instrument mélodique, la liste des sons pour la batterie et les percussions,
+     la liste des prises pour l’instrument Record.</p>
+  <table>
+    <tr><th>Geste</th><th>Effet</th></tr>
+    <tr><td><kbd>clic</kbd> sur une case vide</td><td>ajoute une note</td></tr>
+    <tr><td><kbd>clic</kbd> sur une note</td><td>la supprime</td></tr>
+    <tr><td><kbd>glisser</kbd> depuis une case vide</td><td>crée la note et l’allonge</td></tr>
+    <tr><td><kbd>glisser</kbd> une note existante</td><td>la déplace dans le temps et en hauteur</td></tr>
+    <tr><td><kbd>Maj</kbd> + <kbd>glisser</kbd></td><td>gomme tout sur son passage</td></tr>
+    <tr><td><kbd>clic</kbd> sur le nom à gauche</td><td>écoute le son ou la note</td></tr>
+    <tr><td><kbd>molette</kbd> sur une note</td><td>règle sa nuance (sa force de jeu)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>annule (60 étapes)</td></tr>
+  </table>
+  <p>La <b>nuance</b> est la force de frappe d’une note. Elle ne change pas que le volume : une note
+     jouée fort ouvre le filtre de la basse, enrichit les harmoniques du piano, fait mordre la lame
+     du Rhodes, tend la peau de la grosse caisse. Les notes s’affichent plus ou moins claires selon
+     leur nuance, et le curseur <b>Nuance</b> de la barre d’édition fixe celle des notes à venir.</p>
+  <p>Au-dessus de la grille, la <b>règle</b> numérote les pas ; les débuts de mesure sont en blanc.
+     Sur les motifs longs, elle n’affiche un numéro que tous les quatre pas et la grille défile
+     en suivant la tête de lecture.</p>
+  <p>Les boutons <b>Octave ↓ / ↑</b> transposent toute la piste, <b>Aléatoire</b> improvise un motif
+     dans la gamme choisie, <b>Effacer la piste</b> vide la grille affichée.</p>
+</section>
+
+<section id="copier">
+  <h2>Sélectionner, copier, coller</h2>
+  <ul>
+    <li><b>Glisse sur la règle</b> du pas 1 au pas 16 : la zone se surligne et son contenu est copié.</li>
+    <li><b>Clic droit</b> sur n’importe quel pas (règle ou grille) : « Coller N pas à partir du pas X ».</li>
+    <li>Tu peux copier sur une piste et coller sur une autre. Les familles ne se mélangent pas :
+        une copie de batterie ne se colle pas sur un piano.</li>
+    <li><kbd>Suppr</kbd> efface les notes des pas sélectionnés sur la piste éditée — même chose
+        avec « Effacer les pas X → Y » dans le menu du clic droit. <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule.</li>
+    <li><kbd>Échap</kbd> ferme le menu et efface la sélection.</li>
+  </ul>
+</section>
+
+<section id="instruments">
+  <h2>Les instruments</h2>
+  <table>
+    <tr><th>Instrument</th><th>Comment il est fabriqué</th></tr>
+    <tr><td>Batterie</td><td>8 sons : grosse caisse, caisse claire, clap, charleys, toms, crash.</td></tr>
+    <tr><td>Percussions</td><td>8 sons : congas, bongo, shaker, tambourin, cowbell, timbale, clave.</td></tr>
+    <tr><td>Basse</td><td>Dent de scie + sous-octave, filtre enveloppé.</td></tr>
+    <tr><td>Guitare</td><td>Corde pincée (Karplus-Strong), vraie corde simulée.</td></tr>
+    <tr><td>Guitare saturée</td><td>La même corde dans un ampli : préampli, distorsion, baffle.</td></tr>
+    <tr><td>Piano</td><td>Cinq partiels sinusoïdaux et un bruit de marteau.</td></tr>
+    <tr><td>Orgue</td><td>Huit tirettes harmoniques et un Leslie qui tourne en stéréo.</td></tr>
+    <tr><td>Rhodes</td><td>FM à deux opérateurs, longue chute, trémolo.</td></tr>
+    <tr><td>Clavinet</td><td>Corde très amortie : la pompe funk.</td></tr>
+    <tr><td>Nappe</td><td>Trois scies désaccordées, attaque lente.</td></tr>
+    <tr><td>Marimba</td><td>FM rapport 4 + bruit de maillet.</td></tr>
+    <tr><td>Mélodica</td><td>Anche à souffle, vibrato retardé.</td></tr>
+    <tr><td>Trompette</td><td>Glissando d’attaque, filtre qui s’ouvre, vibrato retardé.</td></tr>
+    <tr><td>Chœur</td><td>Voix de synthèse : trois formants de « a ».</td></tr>
+    <tr><td>Record</td><td>Rejoue tes prises enregistrées, une par ligne de la grille.</td></tr>
+  </table>
+  <div class="note">Chaque instrument a sa tessiture (deux octaves affichées). Changer d’instrument
+    transpose automatiquement les notes pour qu’elles restent jouables.</div>
+  <p>Les instruments à caisse — guitares, piano, Rhodes, basse, marimba, voix, vents — passent par une
+     <b>résonance de corps</b> : une courte réponse impulsionnelle propre à chacun, qui apporte le bois
+     de la caisse ou les tubes du marimba. Elle est calculée, pas enregistrée, et ne coûte aucun fichier.</p>
+</section>
+
+<section id="effets">
+  <h2>Réverbe et écho</h2>
+  <p>Chaque piste envoie ce qu’elle veut vers deux effets :</p>
+  <ul>
+    <li><b>Rev</b> — la réverbe, commune à tout le morceau. Pour l’espace et la profondeur.</li>
+    <li><b>Écho</b> — un délai propre à la piste. Dans la barre de l’éditeur, tu choisis sa
+        <b>durée</b> (calée sur le tempo : 1/16, 1/8, 1/8 pointé, 1/4, 1/4 pointé, 1/2) et son
+        <b>retour</b>, c’est-à-dire le nombre de répétitions.</li>
+  </ul>
+  <p>Le 1/8 pointé est le réglage typique du reggae et du dub. Les répétitions s’assombrissent
+     en s’éloignant, comme sur un écho à bande.</p>
+
+  <h3>Le panneau FX</h3>
+  <p>Le bouton <b>FX</b> de chaque carte ouvre un panneau plus complet, qui s’applique à la piste
+     entière avant les départs :</p>
+  <ul>
+    <li><b>Espace</b> — panoramique gauche/droite, réverbe, écho avec sa durée et son retour.</li>
+    <li><b>Filtre</b> — passe-bas ou passe-haut, fréquence de 60 Hz à 18 kHz et résonance :
+        de quoi étouffer une piste, la rendre téléphonique, ou faire monter une tension.</li>
+    <li><b>Couleur</b> — saturation (la même distorsion à lampe que la guitare saturée) et
+        trémolo avec sa profondeur et sa vitesse.</li>
+  </ul>
+  <p>Tout s’entend immédiatement, <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule, et <b>Tout remettre à zéro</b>
+     rend la piste sèche. Le bouton FX s’allume sur les pistes qui ont des effets actifs.</p>
+</section>
+
+<section id="morceau">
+  <h2>Réglages du morceau</h2>
+  <ul>
+    <li><b>Tempo</b> de 50 à 200 BPM. <b>Volume</b> général avec un limiteur derrière.</li>
+    <li><b>Swing</b> : allonge les pas pairs et raccourcit les impairs, pour un jeu chaloupé.</li>
+    <li><b>Humain</b> : de petites irrégularités, comme un vrai musicien — le placement bouge de
+        quelques millisecondes, le niveau et la justesse respirent, et chaque coup de charley pioche
+        un grain de bruit différent au lieu de répéter le même. À 0 %, tout est parfaitement
+        mécanique ; 35 % est un bon point de départ.</li>
+    <li><b>Pas</b> : longueur du motif — 8, 16, 32, 64, 512 ou 2048 pas.
+        Un pas est une double-croche, donc 16 pas = une mesure.
+        La durée en secondes vaut <code>pas × 15 ÷ BPM</code> (512 pas à 96 BPM = 1 min 20).
+        En <b>allongeant</b> le motif, ce qui existe est recopié autant de fois qu’il faut pour
+        remplir la nouvelle longueur — <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule si tu voulais du vide.</li>
+    <li><b>Gamme</b> : tonique et mode. Les notes hors gamme sont grisées dans la grille — mais
+        restent jouables — et le bouton Aléatoire s’y tient.</li>
+  </ul>
+</section>
+
+<section id="voix">
+  <h2>Studio d’enregistrement</h2>
+  <p>L’onglet <b>🎤 Enregistrement</b> en haut remplace le séquenceur par l’écran de prise de son.</p>
+  <ul>
+    <li><b>Enregistrer</b> demande le micro, affiche un chrono et un vu-mètre.</li>
+    <li>Coche <b>jouer le morceau pendant l’enregistrement</b> pour chanter par-dessus la boucle.</li>
+    <li>Chaque prise apparaît dans la liste : <b>Écouter</b>, <b>⤓ WAV</b> pour l’exporter,
+        <b>✕</b> pour la supprimer. Son <b>nom est modifiable</b> : clique dessus et écris.</li>
+    <li><b>Placer sur la piste</b> passe la piste choisie en instrument <b>Record</b> et pose une note
+        de la longueur exacte de la prise.</li>
+  </ul>
+  <div class="attention">Les prises sont gardées dans le navigateur (quelques Mo au total).
+    Pour les conserver vraiment, exporte-les en WAV.</div>
+</section>
+
+<section id="voco">
+  <h2>Vocodeur</h2>
+  <p>L’onglet <b>🗣 Vocodeur</b> fait chanter du texte. Ce n’est pas la voix de synthèse du
+     navigateur — elle n’est pas enregistrable — mais un vrai vocodeur : une porteuse à la hauteur
+     de tes notes, filtrée par les formants des voyelles et les bruits des consonnes du texte.</p>
+  <ul>
+    <li><b>Paroles</b> : écris ce que tu veux, en français. La ligne de droite montre les syllabes
+        trouvées et leur prononciation, ainsi que le nombre de notes disponibles.</li>
+    <li><b>Mélodie</b> : soit les notes d’une piste du séquenceur — elles donnent la hauteur, la durée
+        et l’ordre des syllabes — soit une <b>note fixe</b> si tu veux juste entendre le texte.</li>
+    <li><b>Élocution</b> règle la vitesse d’articulation, <b>Hauteur de voix</b> déplace les formants
+        (grave et masculin vers 85 %, clair et enfantin vers 120 %), et <b>Vibrato</b> et
+        <b>Souffle</b> donnent le reste du caractère.</li>
+    <li><b>Écouter</b> essaie tout de suite, <b>Créer une prise</b> calcule le chant hors ligne et
+        l’ajoute aux prises : il devient utilisable par l’instrument <b>Record</b> sur n’importe
+        quelle piste, et exportable en WAV.</li>
+  </ul>
+  <h3>Deux voix</h3>
+  <ul>
+    <li><b>Chantée (formants)</b> — la voix de synthèse maison. Elle chante tes notes, mais reste
+        robotique : c'est un instrument, pas un chanteur.</li>
+    <li><b>Parlée (voix française)</b> — un modèle neuronal qui tourne dans le navigateur et
+        <b>parle vraiment français</b>. Bien plus intelligible, mais il parle avec sa propre
+        intonation : il ne suit pas les notes. Réglages : <b>Élocution</b> pour le débit,
+        <b>Transposition</b> pour descendre ou monter la voix (à l'ancienne : la vitesse suit).
+        Le premier usage charge 63 Mo, une seule fois.</li>
+  </ul>
+  <div class="note">La prononciation s'appuie sur un <b>dictionnaire de 30 000 mots</b> (Lexique 3.83) :
+    « soleil », « femme », « second », « automne », « fusil » sont dits juste. Les mots absents du
+    dictionnaire retombent sur des règles, qui se trompent parfois — écris-les alors phonétiquement.
+    La ligne à droite des paroles indique combien de mots ont été reconnus.</div>
+</section>
+
+<section id="exporter">
+  <h2>Exporter et importer</h2>
+  <p>Le bouton <b>Exporter…</b> ouvre une fenêtre avec quatre formats :</p>
+  <table>
+    <tr><th>Format</th><th>Ce que ça contient</th></tr>
+    <tr><td>WAV</td><td>L’audio stéréo complet, sans perte. Lourd, universel.</td></tr>
+    <tr><td>MP3</td><td>Le même audio en 192 kb/s, dix fois plus léger.</td></tr>
+    <tr><td>MIDI</td><td>Les notes seules : une piste MIDI par piste, batterie et percussions sur le canal 10.
+        À ouvrir dans un autre séquenceur. Les pistes Record ne peuvent pas être converties.</td></tr>
+    <tr><td>JSON</td><td>Le morceau entier — notes, instruments, effets, réglages — <b>et les prises
+        enregistrées</b>, pour que le fichier suffise à tout retrouver ailleurs. À recharger avec <b>Importer</b>.</td></tr>
+  </table>
+  <p>Pour le WAV et le MP3, la fenêtre demande d’abord le <b>nombre de boucles à enregistrer</b>
+     (1 à 64) et affiche la durée d’audio correspondante : pratique pour sortir un motif de
+     quatre mesures répété huit fois. Le morceau est rejoué hors ligne avant d’encoder, donc
+     c’est normal que ça prenne un moment ; une barre montre l’avancement, puis un bouton
+     <b>⤓ Télécharger</b> apparaît. C’est ce bouton qui déclenche l’enregistrement du fichier.</p>
+  <h3>Importer</h3>
+  <p>Le bouton <b>Importer…</b> demande d’abord le type de fichier :</p>
+  <ul>
+    <li><b>JSON</b> — un morceau exporté d’ici : tout revient à l’identique, effets et prises compris.</li>
+    <li><b>MIDI</b> — un fichier <code>.mid</code> venu d’ailleurs. Les notes, le tempo et la longueur
+        sont repris ; l’instrument de chaque piste est deviné d’après son programme General MIDI,
+        le canal 10 devient la batterie et les percussions. Les notes hors de la tessiture de
+        l’instrument sont ramenées à l’octave voisine, et au-delà de huit pistes les moins
+        fournies sont laissées de côté — le message le dit.</li>
+  </ul>
+  <div class="note">Si Chrome est réglé sur « Toujours demander où enregistrer les fichiers »,
+    une fenêtre <b>Enregistrer sous</b> s’ouvre à ce moment-là. Tant qu’elle n’a pas été validée,
+    le fichier reste en attente dans les téléchargements sous la forme d’un <code>.tmp</code>.</div>
+</section>
+
+<section id="raccourcis">
+  <h2>Raccourcis clavier</h2>
+  <table>
+    <tr><td><kbd>Espace</kbd></td><td>lecture / pause</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>8</kbd></td><td>éditer la piste correspondante</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>annuler</td></tr>
+    <tr><td><kbd>Échap</kbd></td><td>fermer un menu, effacer la sélection</td></tr>
+  </table>
+</section>
+
+<section id="savoir">
+  <h2>Bon à savoir</h2>
+  <ul>
+    <li><b>Une seule sauvegarde</b> : le navigateur ne garde qu’un morceau. Avant d’ouvrir un exemple,
+        exporte le tien en JSON si tu veux le retrouver.</li>
+    <li><b>Le micro</b> exige une page servie en <code>http://localhost</code> : lance
+        <code>lancer-daw.cmd</code> plutôt que d’ouvrir le fichier directement.</li>
+    <li><b>L’export MP3</b> a besoin du fichier <code>lame.min.js</code> à côté de <code>daw.html</code>.</li>
+    <li>Le son est entièrement synthétisé à la volée : aucun échantillon, aucun réseau, tout marche hors ligne.</li>
+  </ul>
+</section>
+</main>
+</div>
+</body>
+</html>

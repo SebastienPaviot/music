@@ -1,0 +1,14 @@
+# Voix parlée Piper : modèle neuronal (61 Mo) et runtime ONNX (32 Mo).
+# Trop lourds pour un dépôt git — voir « Voix parlée » dans le README pour les récupérer.
+# Sans eux, tout fonctionne sauf la voix parlée ; la voix chantée reste disponible.
+tts/
+
+# Sous-produits de test : rendus vidéo et audio, serveur d'appoint.
+videos/
+
+# Fichiers temporaires
+*.tmp
+*.bak
+daw.avant-*.html
+Thumbs.db
+.DS_Store

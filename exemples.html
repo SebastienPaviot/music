@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exemples — Seb Easy DAW</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#141a24; --panel2:#1b2330; --line:#232c3a; --line2:#39455a;
+  --txt:#e8eef7; --dim:#8b98ab;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:13px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.titlebar{display:flex;justify-content:center;align-items:center;padding:11px 16px 9px;
+  background:linear-gradient(180deg,#19212e,#131a24);border-bottom:1px solid var(--line)}
+.brand{margin:0;font-weight:700;letter-spacing:.26em;font-size:15px;color:#cbd8e9}
+.brand b{color:#22c8b5;letter-spacing:0}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 22px;
+  border-bottom:1px solid var(--line);background:#111823}
+.bar h2{margin:0;font-size:13px;font-weight:600}
+.bar .dim{color:var(--dim);font-size:12px}
+.bar .spacer{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;
+  padding:7px 13px;font:inherit;color:inherit;cursor:pointer;transition:.12s;display:inline-block}
+.btn:hover{background:#26303f;border-color:#4d5c74}
+.btn.go{background:#1f8f6e;border-color:#2fbc92;font-weight:600}
+.btn.go:hover{background:#25a97f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));
+  gap:14px;padding:18px 22px 40px;max-width:1500px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;
+  display:flex;flex-direction:column;gap:10px;transition:.15s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--c);box-shadow:0 10px 30px -18px var(--c)}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--c)}
+.head{display:flex;align-items:baseline;gap:9px}
+.nom{font-size:15px;font-weight:700}
+.genre{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--c);
+  border:1px solid var(--c);border-radius:20px;padding:2px 8px}
+.desc{color:var(--dim);font-size:12px;min-height:34px}
+.meta{display:flex;gap:14px;color:var(--dim);font-size:11.5px;
+  font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+.apercu{display:flex;flex-direction:column;gap:2px;background:#0d131c;
+  border:1px solid var(--line);border-radius:7px;padding:5px}
+.lane{display:flex;gap:1px;height:7px}
+.lane i{flex:1;border-radius:1px;background:#1a2331}
+.lane i.on{background:var(--lc)}
+.pied{display:flex;align-items:center;gap:9px;margin-top:2px}
+.pied .btn{padding:6px 11px;font-size:12.5px}
+.pistes{color:var(--dim);font-size:11.5px;margin-left:auto}
+.note{padding:0 22px 34px;color:#6f7d90;font-size:12px;max-width:1500px;margin:0 auto}
+</style>
+</head>
+<body>
+
+<div class="titlebar"><h1 class="brand"><b>◼</b> SEB EASY DAW</h1></div>
+
+<div class="bar">
+  <h2>Exemples</h2>
+  <span class="dim" id="compte">morceaux prêts à jouer — chacun ouvre le séquenceur préchargé.</span>
+  <span class="spacer"></span>
+  <a class="btn" href="aide.html">Aide</a>
+  <a class="btn" href="daw.html">← Retour au séquenceur</a>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="note">
+  Ouvrir un exemple remplace le morceau affiché dans le séquenceur. Ta composition en cours reste
+  dans la sauvegarde locale tant que tu ne modifies pas l’exemple chargé — pour la garder à coup sûr,
+  passe par <b>Exporter</b> avant.
+</div>
+
+<script src="exemples.js?v=15"></script>
+<script>
+const COULEURS = ['#f2545b','#8b5cf6','#f0a92b','#22c8b5','#3d9bfe','#ec5fb4','#6fcf50','#d9c44b'];
+const grille = document.getElementById('grid');
+
+function apercu(data, cols){
+  const pas = data.steps, div = pas / cols;
+  const box = document.createElement('div');
+  box.className = 'apercu';
+  data.tracks.forEach((t, i) => {
+    const cases = new Uint8Array(cols);
+    ['drums','perc','melodic','record'].forEach(k => (t[k] || []).forEach(([cle, len]) => {
+      const st = +cle.split('|')[1];
+      for (let s = st; s < Math.min(st + len, pas); s++) cases[Math.floor(s / div)] = 1;
+    }));
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.style.setProperty('--lc', COULEURS[i]);
+    lane.style.opacity = t.mute ? .28 : 1;
+    lane.innerHTML = [...cases].map(on => '<i class="' + (on ? 'on' : '') + '"></i>').join('');
+    box.appendChild(lane);
+  });
+  return box;
+}
+
+document.getElementById('compte').textContent =
+  (window.EXEMPLES || []).length + ' morceaux prêts à jouer — chacun ouvre le séquenceur préchargé.';
+
+(window.EXEMPLES || []).forEach((ex, k) => {
+  const d = ex.data;
+  const actives = d.tracks.filter(t => !t.mute).length;
+  const notes = d.tracks.reduce((a, t) =>
+    a + (t.drums||[]).length + (t.perc||[]).length + (t.melodic||[]).length, 0);
+  const dureeS = Math.round(d.steps * 60 / d.bpm / 4);
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.style.setProperty('--c', COULEURS[k % 8]);
+  el.innerHTML =
+    '<div class="head"><span class="nom">' + ex.nom + '</span>' +
+      '<span class="genre">' + ex.genre + '</span></div>' +
+    '<div class="desc">' + ex.desc + '</div>' +
+    '<div class="meta"><span>' + d.bpm + ' BPM</span><span>' + d.steps + ' pas</span>' +
+      '<span>' + dureeS + ' s de boucle</span><span>' + notes + ' notes</span></div>';
+  el.appendChild(apercu(d, Math.min(d.steps, 32)));
+  const pied = document.createElement('div');
+  pied.className = 'pied';
+  pied.innerHTML = '<a class="btn go" href="daw.html?ex=' + ex.id + '">Ouvrir dans le DAW</a>' +
+                   '<span class="pistes">' + actives + ' pistes · ' +
+                   [...new Set(d.tracks.filter(t=>!t.mute).map(t=>t.inst))].length + ' instruments</span>';
+  el.appendChild(pied);
+  grille.appendChild(el);
+});
+
+if (!window.EXEMPLES) grille.innerHTML =
+  '<div class="card" style="--c:#f2545b"><b>exemples.js introuvable</b>' +
+  '<div class="desc">Le fichier doit se trouver à côté de cette page.</div></div>';
+</script>
+</body>
+</html>
