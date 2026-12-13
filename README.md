@@ -91,3 +91,8 @@ n'est pas nécessaire.
   licence CC BY-SA 4.0. Sert à `lexique.js` (prononciation de 30 000 mots).
 - **lamejs 1.2.0** — encodeur MP3, licence LGPL.
 - **Piper** et **ONNX Runtime Web** — voix parlée facultative, non redistribués ici.
+
+## Licence
+
+Le code de Seb Easy DAW est sous [licence MIT](LICENSE) © Sébastien Paviot. Les composants tiers gardent leur
+propre licence : `lexique.js` (données dérivées de Lexique 3.83, CC BY-SA 4.0) et `lame.min.js` (lamejs, LGPL).
