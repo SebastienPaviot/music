@@ -8,7 +8,9 @@
 Séquenceur 8 pistes qui tient dans une page web. Tous les instruments sont **synthétisés à la
 volée** par l'API Web Audio : pas un seul échantillon audio, pas une bibliothèque de son.
 
-Tout s'exécute **dans le navigateur**. Aucun calcul, aucune donnée ne part ailleurs.
+Tout s'exécute **dans le navigateur**. Vos morceaux, vos prises au micro et vos
+réglages ne partent nulle part. La version en ligne compte seulement les visites, de façon anonyme, avec
+[GoatCounter](https://www.goatcounter.com/) : ni cookie ni donnée personnelle. Chez vous, rien n'est compté.
 
 ## Essayer en ligne
 

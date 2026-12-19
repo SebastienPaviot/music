@@ -1,7 +1,8 @@
 # Seb Easy DAW — documentation technique
 
 Séquenceur 8 pistes fonctionnant intégralement dans le navigateur : synthèse Web Audio, aucun
-échantillon embarqué, aucun appel réseau à l'exécution. Tout tient dans une page.
+échantillon embarqué, aucun appel réseau à l'exécution, sauf le comptage
+anonyme des visites de la version en ligne (GoatCounter, sans effet si le script ne se charge pas). Tout tient dans une page.
 
 ---
 
