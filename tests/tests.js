@@ -297,6 +297,45 @@ groupe('La nuance agit sur le son', () => {
 });
 
 /* ===================================================================== */
+// Une source arrêtée alors qu'elle sonne encore fait un clic ; une source jamais arrêtée
+// tourne pour toujours. Idée d'Akiner Alkan, lecteur de l'article sur ces tests.
+groupe('Les notes s éteignent', () => {
+  const r = ev(`(() => {
+    initAudio();
+    state.humain = 0;
+    const r = {};
+    const ecoute = (nom, piste, inst, touches) => {
+      state.tracks[piste].inst = inst;
+      const bilan = r[nom] = {muettes: 0, sansArret: 0, reste: 0};
+      touches.forEach(touche => [1, 4, 16].forEach(pas => [0.2, 1].forEach(nuance => {
+        __journal.vider();
+        trigger(piste, 1, touche, pas, nuance);
+        const fins = __finsVers(buses[piste].input);
+        const pic = Math.max(0, ...fins.map(f => f.pic));      // la note dans son ensemble
+        if (!pic) bilan.muettes++;
+        fins.forEach(f => {
+          if (!f.arretee) bilan.sansArret++;
+          if (pic) bilan.reste = Math.max(bilan.reste, f.fin / pic);
+        });
+      })));
+    };
+    const prises = takes;
+    takes = [{id: 1, name: 'essai', dur: 1, buffer: ctx.createBuffer(1, 48000, 48000)}];
+    Object.keys(VOICES).forEach(inst => ecoute(inst, 3, inst, inst === 'record' ? [0] : [40, 60, 76]));
+    takes = prises;
+    ecoute('drums', 4, 'drums', [0, 1, 2, 3, 4, 5, 6, 7]);
+    ecoute('perc',  4, 'perc',  [0, 1, 2, 3, 4, 5, 6, 7]);
+    return r;
+  })()`);
+  Object.keys(r).forEach(inst => {
+    const {muettes, sansArret, reste} = r[inst];
+    verifie('la note s éteint avant d être coupée — ' + inst, !muettes && !sansArret && reste < 0.01,
+            muettes + ' note(s) muette(s), ' + sansArret + ' source(s) jamais arrêtée(s), '
+            + (reste * 100).toFixed(1) + ' % du niveau à la coupure');
+  });
+});
+
+/* ===================================================================== */
 groupe('Copier-coller et effacement', () => {
   const r = ev(`(() => {
     loadDemo();

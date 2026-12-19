@@ -166,8 +166,10 @@ Trois règles :
 2. **Le faux Web Audio est un instrument de mesure.** Il note tous les branchements, les gains et
    les départs de sources. `__niveauVers(noeud)` remonte le graphe et donne le niveau qui arrive
    à un nœud : c'est ainsi qu'on teste « jouer fort sonne plus fort » sans écouter.
-3. **Un test qui n'attrape rien ne sert à rien.** `node tests/mutations.js` réintroduit onze pannes
-   réellement vécues (démo sans effets, chant démarrant avant l'origine, impulsion normalisée en
+   `__finsVers(noeud)` donne, pour chaque source, le niveau qui lui reste quand on l'arrête : une
+   note coupée avant d'être éteinte claque.
+3. **Un test qui n'attrape rien ne sert à rien.** `node tests/mutations.js` réintroduit douze pannes,
+   dont onze réellement vécues (démo sans effets, chant démarrant avant l'origine, impulsion normalisée en
    crête, duplication perdant les nuances…) et exige que la suite les repère. Après avoir ajouté
    un test, ajoute la panne correspondante.
 

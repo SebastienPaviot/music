@@ -1,5 +1,6 @@
 // Vérifie que les tests servent à quelque chose : on réintroduit, une par une, des
-// pannes réellement vécues, et on exige que la suite les attrape.
+// pannes réellement vécues, et on exige que la suite les attrape. La dernière n'a pas été
+// vécue : elle prouve que le test d'extinction, suggéré par un lecteur, sert à quelque chose.
 // Lancer avec : node tests/mutations.js
 const {execFileSync} = require('child_process');
 const path = require('path');
@@ -39,7 +40,10 @@ const PANNES = [
     'poseNote(t, n[0] + \'|\' + st, Math.min(n[2], state.steps - st));']],
 
   ['la prononciation ignore le dictionnaire',
-   ['const connu = motConnu(mot.toLowerCase());', 'const connu = null;']]
+   ['const connu = motConnu(mot.toLowerCase());', 'const connu = null;']],
+
+  ['la guitare est coupée net au lieu de s éteindre',
+   ['g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);   // etouffement', '']]
 ];
 
 let attrapees = 0;

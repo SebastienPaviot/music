@@ -60,19 +60,37 @@ function fauxContexte(journal, sampleRate = 48000){
   // Un paramètre retient tout ce qu'on lui demande, et le plus haut niveau atteint :
   // c'est ce qui permet de mesurer « ce coup-là sonne-t-il plus fort que celui-ci ».
   const param = (nom, valeur = 0) => ({
-    _v: valeur, _haut: valeur, _touche: false,
+    _v: valeur, _haut: valeur, _touche: false, _suite: [],
     get value(){ return this._v; },
     set value(v){ this._v = v; this._note('valeur', v, 0); },
-    _note(type, v, t){
+    _note(type, v, t, tau){
       this._haut = this._touche ? Math.max(this._haut, v) : v;   // la valeur de départ ne compte pas
       this._touche = true;
       journal.params.push({nom, type, v, t});
+      this._suite.push({type, v, t, tau});
     },
     plusHaut(){ return this._touche ? this._haut : this._v; },
+    // Valeur à l'instant t, en suivant les rampes comme le ferait un vrai AudioParam.
+    valeurA(t){
+      let v = valeur, t0 = 0, cible = null;
+      const ici = x => cible ? cible.v + (v - cible.v) * Math.exp(-(x - t0) / cible.tau) : v;
+      for (const e of [...this._suite].sort((a, b) => a.t - b.t)){
+        if (e.t > t){
+          const part = (t - t0) / (e.t - t0);
+          if (e.type === 'lin') return v + (e.v - v) * part;
+          if (e.type === 'exp') return v * Math.pow(e.v / v, part);
+          break;
+        }
+        if (e.type === 'cible'){ v = ici(e.t); cible = e; }
+        else { v = e.v; cible = null; }
+        t0 = e.t;
+      }
+      return ici(t);
+    },
     setValueAtTime(v, t){ this._note('set', v, t); return this; },
     linearRampToValueAtTime(v, t){ this._note('lin', v, t); return this; },
     exponentialRampToValueAtTime(v, t){ this._note('exp', v, t); return this; },
-    setTargetAtTime(v, t){ this._note('cible', v, t); return this; },
+    setTargetAtTime(v, t, tau){ this._note('cible', v, t, tau); return this; },
     cancelScheduledValues(){ return this; }
   });
   const noeud = (type, extra = {}) => {
@@ -163,9 +181,10 @@ function charger({avecLexique = true, avecExemples = true, mutations} = {}){
     },
     __journal: journal,
     __fauxContexte: sr => fauxContexte(journal, sr),
-    // Niveau maximal qui arrive jusqu'à un nœud donné : on suit les branchements
+    // Niveau qui arrive de chaque source jusqu'à un nœud donné : on suit les branchements
     // enregistrés et on multiplie les gains rencontrés. C'est notre oreille de test.
-    __niveauVers: cible => {
+    // `lire` dit quelle valeur du gain compter : la plus haute, ou celle d'un instant.
+    __niveauDe: (depart, cible, lire) => {
       const sortants = new Map();
       journal.liens.forEach(l => {
         if (!sortants.has(l.de)) sortants.set(l.de, []);
@@ -180,14 +199,22 @@ function charger({avecLexique = true, avecExemples = true, mutations} = {}){
         let mieux = 0;
         (sortants.get(id) || []).forEach(v => { mieux = Math.max(mieux, depuis(v, prof + 1)); });
         const g = journal.gains.get(id);
-        const r = mieux * (g ? g.plusHaut() : 1);
+        const r = mieux * (g ? lire(g) : 1);
         vu.set(id, r);
         return r;
       };
-      let pic = 0;
-      journal.departs.forEach(d => { pic = Math.max(pic, depuis(d.id, 0)); });
-      return pic;
-    }
+      return depuis(depart, 0);
+    },
+    __niveauVers: cible => Math.max(0, ...journal.departs.map(d =>
+      bac.__niveauDe(d.id, cible, g => g.plusHaut()))),
+    // Pour chaque source démarrée : est-elle arrêtée, quel est son niveau le plus haut, et
+    // quel niveau lui reste-t-il à l'instant de l'arrêt (proche de 0, sinon la coupure claque) ?
+    __finsVers: cible => journal.departs.map(d => {
+      const arret = journal.arrets.find(a => a.id === d.id);
+      const pic = bac.__niveauDe(d.id, cible, g => g.plusHaut());
+      const fin = arret ? bac.__niveauDe(d.id, cible, g => g.valeurA(arret.t)) : pic;
+      return {arretee: !!arret, pic, fin};
+    })
   };
   bac.window = bac;
   bac.addEventListener = () => {};        // écouteurs posés sur window
