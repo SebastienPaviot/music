@@ -1,0 +1,21 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Les tickets sont publics : n’y mets rien de privé. English is fine too."
+  - type: textarea
+    id: quoi
+    attributes:
+      label: "Que s’est-il passé ?"
+      description: "Ce que tu as fait, ce que tu attendais, et ce que tu as obtenu."
+    validations:
+      required: true
+  - type: input
+    id: appareil
+    attributes:
+      label: "Ton appareil et ton navigateur"
+      placeholder: "Exemple : PC Windows, Chrome"
+    validations:
+      required: false

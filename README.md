@@ -89,6 +89,10 @@ n'est pas nécessaire.
 - `doc/pour-les-ia.md` — guide pour un agent IA : composer par règles, vérifier sans écouter,
   pièges rencontrés.
 
+## Un retour, une idée ?
+
+Un problème, ou une évolution qui te ferait plaisir ? [Ouvre un ticket](https://github.com/SebastienPaviot/music/issues/new/choose). Il faut un compte GitHub gratuit, et les tickets sont publics.
+
 ## Crédits
 
 - **Lexique 3.83** — New B., Pallier C., Ferrand L., Matos R. (2001), [lexique.org](http://www.lexique.org),

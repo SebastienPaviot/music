@@ -1,0 +1,14 @@
+name: Proposer une idée
+description: Une fonction ou un changement qui te ferait plaisir.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Les tickets sont publics : n’y mets rien de privé. English is fine too."
+  - type: textarea
+    id: idee
+    attributes:
+      label: "Qu’aimerais-tu pouvoir faire ?"
+      description: "Le besoin compte plus que la solution."
+    validations:
+      required: true
