@@ -65,6 +65,31 @@ groupe('Données des exemples', () => {
     return pbs.slice(0, 6);
   })()`);
   egal('aucun exemple n est hors des clous', rapport, []);
+  // une note de la piste Record sans prise correspondante serait un chant muet
+  egal('chaque chant d un exemple a sa prise', ev(`(() => {
+    const pbs = [];
+    (window.EXEMPLES||[]).forEach(ex => ex.data.tracks.forEach(t => (t.record || []).forEach(([cle]) => {
+      const p = (ex.data.takes || [])[+cle.split('|')[0]];
+      if (!p || !p.b64) pbs.push(ex.id + ' : ' + cle);
+    })));
+    return pbs.slice(0, 6);
+  })()`), []);
+  verifie('la chanson de Noël est là, avec son chant',
+          ev(`((window.EXEMPLES||[]).find(e => e.id === 'noel') || {data:{takes:[]}}).data.takes.length`) === 17);
+});
+
+/* ===================================================================== */
+groupe('Un exemple chanté s entend dès l ouverture', () => {
+  // décoder ses prises démarre le moteur audio avant que ses pistes soient chargées
+  ['kingston', 'noel'].forEach(id => {
+    const neuf = charger();
+    const r = neuf.ev(`(() => {
+      deserialize(JSON.parse(JSON.stringify(window.EXEMPLES.find(e => e.id === '${id}').data)));
+      return {demarre:!!ctx, pistes:buses.map((b, i) => [b.lvl.gain.value, state.tracks[i].mute ? 0 : state.tracks[i].vol])};
+    })()`);
+    verifie(id + ' : le moteur est bien démarré par les prises', r.demarre);
+    egal(id + ' : chaque piste est à son volume', r.pistes.map(p => p[0]), r.pistes.map(p => p[1]));
+  });
 });
 
 /* ===================================================================== */
@@ -248,6 +273,60 @@ groupe('Vocodeur : programmation audio', () => {
   verifie('le chant programme des sources', r.departs > 5, r.departs + ' départs');
   egal('aucun départ avant l origine du temps', r.negatifs, 0);
   verifie('la première syllabe démarre à zéro ou après', r.premier >= 0, 'à ' + r.premier);
+});
+
+/* ===================================================================== */
+groupe('Vocodeur : voix naturelle', () => {
+  // un modèle ONNX minuscule : version, graphe avec un nœud Ceil et son lecteur, champ après le graphe
+  const code = t => [...Buffer.from(t)], champ = (n, c) => [n << 3 | 2, c.length, ...c];
+  const noeud = (e, s) => champ(1, [...champ(1, code(e)), ...champ(2, code(s))]);
+  const graphe = [...noeud('/x', '/Ceil_output_0'), ...noeud('/Ceil_output_0', '/y')];
+  app.contexte.__onnx = new Uint8Array([8, 8, ...champ(7, graphe), ...champ(8, [16, 15])]);
+  const lu = Buffer.from(ev('ouvrirDurees(__onnx)')).toString('latin1');
+  const fois = t => lu.split(t).length - 1;
+  egal('durées naturelles : produites par le nœud, déclarées en sortie', fois('/CeiX_output_0'), 2);
+  egal('durées voulues : lues par la suite, déclarées en entrée', fois('/Ceil_output_0'), 2);
+  verifie('la fin du modèle est intacte', lu.endsWith(Buffer.from(champ(8, [16, 15])).toString('latin1')));
+  verifie('un modèle inconnu est refusé', ev(`(() => { try { ouvrirDurees(new Uint8Array([8, 8])); return false; } catch(e){ return true; } })()`));
+
+  const r = ev(`(() => {
+    const syl = syllabes('la neige tombe ce soir'), pas = [0, .33, .66, .99, 2.2];
+    const notes = syl.map((s, i) => ({note:60, t:pas[i], d:i === 4 ? .8 : .33}));
+    const map = new Proxy({}, {get:() => [5]});
+    const sons = sonsDuChant(syl, notes, map), nat = sons.map(() => .09);
+    const {avant, cible} = planDuChant(sons, nat, notes, 1);
+    let t = avant; const debuts = [];
+    sons.forEach((s, k) => { if (s.voy) debuts.push(+(t - ORIGINE).toFixed(4)); t += cible[k]; });
+    const qui = [-1, ...sons.map((s, k) => k), -2];
+    const tr = enTrames(qui, qui.map(() => 7), k => k === -1 ? avant : k === -2 ? .1 : cible[k], 22050);
+    return {n:syl.length, debuts, min:Math.min(...cible), ecart:tr.reduce((a, b) => a + b, 0) * TRAME / 22050 - t - .1,
+            entiers:tr.every(x => Number.isInteger(x) && x >= 0)};
+  })()`);
+  egal('cinq syllabes', r.n, 5);
+  egal('chaque voyelle tombe sur sa note, même après un silence', r.debuts, [0, .33, .66, .99, 2.2]);
+  verifie('aucune durée négative', r.min >= 0, r.min);
+  verifie('des trames entières', r.entiers);
+  presque('sans dérive à la fin', r.ecart, 0, 0.012);
+
+  const h = ev(`(() => {
+    const sr = 22050, x = new Float32Array(sr);        // une voix fictive à 200 Hz, dix harmoniques
+    for (let i = 0; i < sr; i++) for (let k = 1; k <= 10; k++) x[i] += Math.sin(2 * Math.PI * 200 * k * i / sr) / k;
+    const med = y => { const f = hauteurs(y, sr).filter(Boolean).sort((a, b) => a - b); return f[f.length >> 1]; };
+    const f0 = hauteurs(x, sr), M = reperes(x, f0, sr);
+    return {lu:med(x), monte:med(recaler(x, f0, M, sr, () => 300)), baisse:med(recaler(x, f0, M, sr, () => 150)),
+            muet:hauteurs(new Float32Array(4000), sr).some(Boolean)};
+  })()`);
+  presque('la hauteur est bien lue', h.lu, 200, 1);
+  presque('la voix monte à la note voulue', h.monte, 300, 3);
+  presque('et descend de même', h.baisse, 150, 1.5);
+  verifie('un silence n a pas de hauteur', h.muet === false);
+
+  const p = ev(`(() => {
+    const syl = syllabes('la '.repeat(50).trim());
+    return phrasesDuChant(syl, syl.map((s, i) => ({t:i * .3, d:.3})));
+  })()`);
+  verifie('un long texte est coupé en phrases', p.length >= 3 && p.every(([a, b]) => b - a <= 20), JSON.stringify(p));
+  egal('sans perdre de syllabe', p.reduce((n, [a, b]) => n + b - a, 0), 50);
 });
 
 /* ===================================================================== */

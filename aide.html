@@ -234,31 +234,34 @@ que de la synthèse dans le navigateur.</p>
 
 <section id="voco">
   <h2>Vocodeur</h2>
-  <p>L’onglet <b>🗣 Vocodeur</b> fait chanter du texte. Ce n’est pas la voix de synthèse du
-     navigateur — elle n’est pas enregistrable — mais un vrai vocodeur : une porteuse à la hauteur
-     de tes notes, filtrée par les formants des voyelles et les bruits des consonnes du texte.</p>
+  <p>L’onglet <b>🗣 Vocodeur</b> fait chanter du texte. Au choix, une voix
+     naturelle ou une voix de robot, toutes deux calées sur la mélodie que tu as écrite.</p>
   <ul>
     <li><b>Paroles</b> : écris ce que tu veux, en français. La ligne de droite montre les syllabes
         trouvées et leur prononciation, ainsi que le nombre de notes disponibles.</li>
     <li><b>Mélodie</b> : soit les notes d’une piste du séquenceur — elles donnent la hauteur, la durée
         et l’ordre des syllabes — soit une <b>note fixe</b> si tu veux juste entendre le texte.</li>
-    <li><b>Élocution</b> règle la vitesse d’articulation, <b>Hauteur de voix</b> déplace les formants
-        (grave et masculin vers 85 %, clair et enfantin vers 120 %), et <b>Vibrato</b> et
-        <b>Souffle</b> donnent le reste du caractère.</li>
+    <li><b>Élocution</b> règle la vitesse d’articulation, <b>Vibrato</b> fait onduler les notes tenues.
+        Pour la voix de robot, <b>Hauteur de voix</b> déplace les formants (grave et masculin vers
+        85 %, clair et enfantin vers 120 %) et <b>Souffle</b> donne le reste du caractère.</li>
     <li><b>Écouter</b> essaie tout de suite, <b>Créer une prise</b> calcule le chant hors ligne et
         l’ajoute aux prises : il devient utilisable par l’instrument <b>Record</b> sur n’importe
         quelle piste, et exportable en WAV.</li>
   </ul>
-  <h3>Deux voix</h3>
+  <h3>Trois voix</h3>
   <ul>
-    <li><b>Chantée (formants)</b> — la voix de synthèse maison. Elle chante tes notes, mais reste
-        robotique : c'est un instrument, pas un chanteur.</li>
-    <li><b>Parlée (voix française)</b> — un modèle neuronal qui tourne dans le navigateur et
+    <li><b>Chantée (voix naturelle)</b> — une vraie voix française, calée sur tes notes : une syllabe
+        par note. Réglages : <b>Vibrato</b>, et <b>Élocution</b> pour des consonnes plus ou moins brèves.</li>
+    <li><b>Chantée (robot)</b> — la voix de synthèse maison, sans téléchargement. Elle chante aussi tes
+        notes, mais reste robotique : c'est un instrument, pas un chanteur.</li>
+    <li><b>Parlée (voix naturelle)</b> — le même modèle neuronal, qui tourne dans le navigateur et
         <b>parle vraiment français</b>. Bien plus intelligible, mais il parle avec sa propre
         intonation : il ne suit pas les notes. Réglages : <b>Élocution</b> pour le débit,
         <b>Transposition</b> pour descendre ou monter la voix (à l'ancienne : la vitesse suit).
-        Le premier usage charge 63 Mo, une seule fois.</li>
+        </li>
   </ul>
+  <p>Les deux voix naturelles demandent Internet au premier usage : environ 75 Mo, une seule fois. Tes
+     paroles, elles, restent sur ta machine.</p>
   <div class="note">La prononciation s'appuie sur un <b>dictionnaire de 30 000 mots</b> (Lexique 3.83) :
     « soleil », « femme », « second », « automne », « fusil » sont dits juste. Les mots absents du
     dictionnaire retombent sur des règles, qui se trompent parfois — écris-les alors phonétiquement.
@@ -315,7 +318,7 @@ que de la synthèse dans le navigateur.</p>
     <li><b>Le micro</b> exige une page servie en <code>http://localhost</code> : lance
         <code>lancer-daw.cmd</code> plutôt que d’ouvrir le fichier directement.</li>
     <li><b>L’export MP3</b> a besoin du fichier <code>lame.min.js</code> à côté de <code>daw.html</code>.</li>
-    <li>Le son est entièrement synthétisé à la volée : aucun échantillon, aucun réseau, tout marche hors ligne.</li>
+    <li>Le son est entièrement synthétisé à la volée : aucun échantillon, et tout marche hors ligne, sauf le premier chargement de la voix naturelle.</li>
   </ul>
 </section>
 

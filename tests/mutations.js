@@ -6,6 +6,9 @@ const {execFileSync} = require('child_process');
 const path = require('path');
 
 const PANNES = [
+  ['un exemple chanté s ouvre avec sa voix coupée',
+   ['if (ctx) refreshGains();        // décoder', '// décoder']],
+
   ['la démo oublie les nouveaux réglages d effet (plus aucun son au démarrage)',
    ['t.fx = {...FX_NEUTRE, ...(fxDemo[i] || {rev:.22, echo:0, div:3, fb:.35})};',
     't.fx = {...(fxDemo[i] || {rev:.22, echo:0, div:3, fb:.35})};']],

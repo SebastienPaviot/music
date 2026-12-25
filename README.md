@@ -18,8 +18,8 @@ réglages ne partent nulle part. La version en ligne compte seulement les visite
 
 → **https://sebastienpaviot.github.io/music/**
 
-Rien à installer : tout tourne dans votre onglet. Le micro fonctionne (le site est en HTTPS).
-Seule la voix parlée est absente, faute du dossier `tts/` — voir plus bas.
+Rien à installer : tout tourne dans votre onglet, voix naturelle comprise. Le micro fonctionne (le site
+est en HTTPS).
 
 ## Démarrer chez soi
 
@@ -45,12 +45,13 @@ navigateur, avec les bons types MIME. **Il n'exécute aucune logique de l'applic
 - **Effets par piste** : réverbération, écho, panoramique, filtre, saturation, trémolo, et une
   résonance de corps qui donne sa caisse à la guitare ou au piano.
 - **Nuances et humanisation** : la force de frappe change le timbre autant que le niveau.
-- **Vocodeur** : on tape des paroles, elles sont chantées sur la mélodie d'une piste. Un
+- **Vocodeur** : on tape des paroles, elles sont chantées sur la mélodie d'une piste, par une voix
+  naturelle ou par une voix de robot. Un
   dictionnaire de 30 000 mots français assure la prononciation.
 - **Sélection, copier-coller à la colonne, annulation** (Ctrl+Z).
 - **Import / export** : JSON (le morceau entier, prises vocales comprises), MIDI, WAV, MP3.
-- **12 exemples** prêts à écouter : reggae, rock, électro, hip-hop, funk, jazz, bossa, metal,
-  ambient, disco, et deux morceaux chantés.
+- **13 exemples** prêts à écouter : reggae, rock, électro, hip-hop, funk, jazz, bossa, metal,
+  ambient, disco, et trois morceaux chantés, dont une chanson de Noël.
 
 ## Tests
 
@@ -66,21 +67,21 @@ l'application.
 `node tests/mutations.js` réintroduit une à une des pannes réellement vécues et exige que la
 suite les repère. Un test qui n'attrape rien ne sert à rien.
 
-## Voix parlée (facultatif)
+## Voix naturelle
 
-Le dossier `tts/` n'est pas versionné : 92 Mo de binaires n'ont pas leur place dans un dépôt git.
-Sans lui, tout fonctionne — seule la voix *parlée* est désactivée, la voix *chantée* du vocodeur
-reste disponible.
+Au premier usage, la page télécharge un modèle de voix (63 Mo, [Hugging Face](https://huggingface.co/rhasspy/piper-voices))
+et son moteur (11 Mo, jsDelivr), puis garde le modèle dans le navigateur. La synthèse se fait ensuite sur votre
+machine : vos paroles ne partent nulle part. Sans connexion, la voix de robot reste disponible.
 
-Pour l'activer, créez `tts/` et déposez-y :
+Le même modèle parle et chante. Pour le chant, la page lui impose la durée de chaque son, puis cale la hauteur
+sur la mélodie. Le détail est dans `doc/technique.md`.
+
+Pour développer hors ligne, un dossier `tts/` (non versionné) est utilisé en priorité sur `localhost` :
 
 | Fichier | Source |
 |---|---|
-| `fr_FR-siwis-medium.onnx` et `.onnx.json` | [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), sous `fr/fr_FR/siwis/medium/` |
-| `ort.min.js`, `ort-wasm-simd-threaded.{wasm,mjs}`, `ort-wasm-simd-threaded.jsep.{wasm,mjs}` | paquet npm `onnxruntime-web` 1.19.2, dossier `dist/` |
-
-Le modèle est piloté directement par les identifiants de phonèmes issus du dictionnaire : espeak
-n'est pas nécessaire.
+| `fr_FR-siwis-medium.onnx` et `.onnx.json` | [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices), étiquette `v1.0.0`, sous `fr/fr_FR/siwis/medium/` |
+| `ort.min.js`, `ort-wasm-simd-threaded.{wasm,mjs}` | paquet npm `onnxruntime-web` 1.19.2, dossier `dist/` |
 
 ## Documentation
 
@@ -98,7 +99,10 @@ Un problème, ou une évolution qui te ferait plaisir ? [Ouvre un ticket](https:
 - **Lexique 3.83** — New B., Pallier C., Ferrand L., Matos R. (2001), [lexique.org](http://www.lexique.org),
   licence CC BY-SA 4.0. Sert à `lexique.js` (prononciation de 30 000 mots).
 - **lamejs 1.2.0** — encodeur MP3, licence LGPL.
-- **Piper** et **ONNX Runtime Web** — voix parlée facultative, non redistribués ici.
+- **Piper** et **ONNX Runtime Web** — voix naturelle, téléchargés à la demande, non redistribués ici.
+- **SIWIS French Speech Synthesis Database** — Yamagishi J., Honnet P.-E., Garner P., Lazaridis A. (2017),
+  [Université d'Édimbourg](https://datashare.ed.ac.uk/handle/10283/2353), licence CC BY 4.0. La voix du modèle
+  `fr_FR-siwis-medium`, et donc celle de l'exemple « La nuit s’allume ».
 
 ## Licence
 

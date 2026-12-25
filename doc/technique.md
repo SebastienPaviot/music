@@ -1,8 +1,9 @@
 # Seb Easy DAW — documentation technique
 
 Séquenceur 8 pistes fonctionnant intégralement dans le navigateur : synthèse Web Audio, aucun
-échantillon embarqué, aucun appel réseau à l'exécution, sauf le comptage
-anonyme des visites de la version en ligne (GoatCounter, sans effet si le script ne se charge pas). Tout tient dans une page.
+échantillon embarqué. Deux appels réseau seulement : le comptage anonyme des visites de la version en
+ligne (GoatCounter, sans effet si le script ne se charge pas), et le téléchargement de la voix naturelle,
+quand on s'en sert pour la première fois. Tout tient dans une page.
 
 ---
 
@@ -11,14 +12,15 @@ anonyme des visites de la version en ligne (GoatCounter, sans effet si le script
 | Fichier | Rôle |
 |---|---|
 | `daw.html` | L'application entière : balisage, CSS et JavaScript dans un seul fichier. |
-| `exemples.js` | `window.EXEMPLES` — 11 morceaux au format de sauvegarde. Généré, ne pas éditer à la main. |
+| `exemples.js` | `window.EXEMPLES` — 12 morceaux au format de sauvegarde. Généré, ne pas éditer à la main. |
+| `exemple-noel.js` | Le 13ᵉ exemple, avec ses prises chantées (1,6 Mo). Généré. `daw.html` ne le charge que pour `?ex=noel`. |
 | `exemples.html` | Galerie des exemples ; chaque carte ouvre `daw.html?ex=<id>`. |
 | `aide.html` | Documentation utilisateur. |
 | `lame.min.js` | Encodeur MP3 (lamejs 1.2.0, cdnjs). Facultatif : sans lui, l'entrée MP3 se désactive. |
 | `lancer-daw.cmd` | Lance `serveur.py` et ouvre la page. |
 | `serveur.py` | Serveur local ; règle les types MIME `.mjs` et `.wasm` sans lesquels la voix parlée ne charge pas. |
 | `lexique.js` | Dictionnaire de prononciation, 30 000 mots (Lexique 3.83, CC BY-SA 4.0). Généré. |
-| `tts/` | Voix neuronale Piper + ONNX Runtime Web (~96 Mo). Facultatif : sans lui, seule la voix chantée existe. |
+| `tts/` | Copie locale de la voix Piper et d'ONNX Runtime Web, non versionnée. Facultative : sans elle, la page les télécharge. |
 | `tests/harnais.js` | Charge `daw.html` dans Node avec un faux DOM et un faux Web Audio instrumenté. |
 | `tests/tests.js` | La suite de tests (`node tests/tests.js`). |
 | `tests/mutations.js` | Réintroduit des pannes connues et exige que la suite les attrape. |
@@ -26,8 +28,7 @@ anonyme des visites de la version en ligne (GoatCounter, sans effet si le script
 | `doc/technique.md` | Ce document. |
 
 Ouvrir `daw.html` en `file://` fonctionne pour tout sauf **l'enregistrement micro** (`getUserMedia`
-exige un contexte sécurisé) et **la voix parlée Piper** (`fetch` est bloqué depuis une origine
-`file://`). Aucune logique ne s'exécute côté serveur : `serveur.py` ne fait que poser les fichiers
+exige un contexte sécurisé) ; **la voix naturelle** n'y a pas été vérifiée. Aucune logique ne s'exécute côté serveur : `serveur.py` ne fait que poser les fichiers
 du dossier à disposition du navigateur, avec les bons types MIME.
 
 ---
@@ -208,11 +209,13 @@ dans `takes` — donc jouable par l'instrument Record et exportable.
 
 La mélodie vient des notes d'une piste (hauteur, durée, ordre) ou d'une note fixe.
 
-### 6.1 Voix parlée (modèle neuronal)
+### 6.1 Voix naturelle (modèle neuronal)
 
-Le second mode du vocodeur fait tourner **Piper** (VITS, voix `fr_FR-siwis-medium`) dans le
-navigateur via **ONNX Runtime Web**, en WebAssembly mono-thread. Tout vit dans `tts/` :
-le modèle (63 Mo), sa configuration, le runtime et ses `.wasm`/`.mjs`.
+Les deux modes « voix naturelle » du vocodeur, chanté et parlé, font tourner **Piper** (VITS, voix `fr_FR-siwis-medium`) dans le
+navigateur via **ONNX Runtime Web**, en WebAssembly mono-thread. `lieuPiper` choisit la source : `tts/` sur
+`localhost` s'il existe, sinon Hugging Face pour le modèle (63 Mo) et jsDelivr pour le moteur (11 Mo).
+La version est figée (`v1.0.0`, empreinte vérifiée pour `ort.min.js`) : la branche `main` a changé depuis.
+Le modèle est ensuite gardé par l'API Cache (`seb-easy-daw-voix-v1`).
 
 Le point clé : **pas besoin d'espeak-ng**. Le dictionnaire fournit déjà les phonèmes ; on les
 convertit en API (alphabet phonétique international) puis en identifiants via le `phoneme_id_map`
@@ -224,6 +227,20 @@ suit, comme une bande magnétique). Le résultat est normalisé puis versé dans
 
 Deux contraintes de service : les fichiers `.mjs` et `.wasm` doivent être servis avec les bons
 types MIME — c'est la raison d'être de `serveur.py` — et une seule synthèse peut tourner à la fois.
+
+#### Faire chanter un modèle qui parle
+
+1. **Durées imposées** (`ouvrirDurees`). Le modèle calcule la durée de chaque son dans un nœud, `/Ceil`. Au
+   chargement, on renomme sa sortie et on déclare une entrée à l'ancien nom : le modèle rend alors ses durées
+   naturelles et accepte les nôtres. Il tient donc lui-même les voyelles, sans étirement après coup.
+2. **Plan** (`planDuChant`). Chaque voyelle commence sur sa note et la tient ; les consonnes d'attaque la
+   précèdent, celles de fin se logent au bout. `enTrames` arrondit en trames de 256 échantillons sans dérive.
+3. **Hauteur** (`hauteurs`, `reperes`, `recaler`). YIN lit la hauteur, un repère est posé à chaque période, et
+   TD-PSOLA réespace ces périodes selon la mélodie : le timbre et la durée ne bougent pas.
+4. **Phrases** (`phrasesDuChant`). Un long texte est chanté par morceaux d'une vingtaine de syllabes au plus,
+   coupés aux fins de mots.
+
+`chanterPiper(texte, notes, {vibrato, vitesse, harmonie})` fait tout et renvoie un `AudioBuffer`.
 
 > `speechSynthesis` n'est pas utilisable ici : Chrome n'expose ni `MediaStream` ni `AudioNode`
 > pour sa sortie, donc sa voix ne peut être ni filtrée ni enregistrée.

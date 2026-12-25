@@ -153,7 +153,7 @@ sur la guitare, c'est le reggae ; réverbe 0.5 sur une nappe, c'est l'ambient.
 
 `node tests/tests.js` (ou `tester.cmd`) lance l'application entière dans Node avec un faux
 navigateur, et vérifie en une seconde ce qui demandait autrefois dix minutes de mesures manuelles :
-réglages d'effets complets, données des douze exemples, aller-retour JSON et MIDI, calculs de pas,
+réglages d'effets complets, données des treize exemples, aller-retour JSON et MIDI, calculs de pas,
 duplication du motif, transposition au changement d'instrument, prononciation, syllabation,
 programmation du chant, résonance de corps, effet de la nuance sur le niveau, copier-coller.
 
@@ -235,7 +235,9 @@ beaucoup d'énergie vers 300 Hz, `a` presque pas.
 
 N'essaie pas d'utiliser `speechSynthesis` : sa sortie n'est ni capturable ni filtrable.
 
-Deux voix coexistent : formants (chante les notes) et Piper (parle, ne suit pas les notes).
+Trois voix coexistent : formants (chante, robotique), Piper chanté (`chanterPiper`) et Piper parlé. Pour juger
+un chant sans l'écouter : `hauteurs` donne la justesse note par note, et une transcription automatique
+dit si les paroles se comprennent.
 `phonetise` consulte d'abord `lexique.js` (30 000 mots) avant ses règles — pour tester les
 règles seules, vide `window.LEXIQUE_BRUT` et remets `LEX = null`.
 

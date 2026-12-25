@@ -224,7 +224,7 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
   <span></span>
   <h1 class="brand"><b>◼</b> SEB EASY DAW</h1>
   <span class="liens">
-    <a class="lien" href="exemples.html" title="12 morceaux prêts à jouer">Exemples</a>
+    <a class="lien" href="exemples.html" title="13 morceaux prêts à jouer">Exemples</a>
     <a class="lien" href="aide.html" title="Mode d emploi">Aide</a>
     <a class="lien" href="https://github.com/SebastienPaviot/music/issues/new/choose" target="_blank" rel="noopener" title="Signaler un problème ou proposer une idée, sur GitHub">Avis</a>
   </span>
@@ -314,8 +314,8 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
 <section class="voice" id="vocoView" hidden>
   <div class="vpanel">
     <h2 class="vtitle">Vocodeur</h2>
-    <div class="vsub">Écris des paroles, choisis la mélodie : la machine les chante en formants —
-      une porteuse à la hauteur de tes notes, filtrée par les voyelles et consonnes du texte.
+    <div class="vsub">Écris des paroles, choisis la mélodie : la machine les chante sur tes notes, une syllabe par note.
+      La voix naturelle est téléchargée au premier usage (75 Mo, une seule fois) ; la voix robot est immédiate.
       Le résultat devient une prise, utilisable par l’instrument <b>Record</b>.</div>
 
     <label class="vlabel">Paroles</label>
@@ -324,11 +324,12 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
     <div class="vrow" style="margin-top:12px">
       <label class="vch">Voix
         <select id="vocoVoix">
-          <option value="formants">chantée (formants)</option>
-          <option value="piper">parlée (voix française)</option>
+          <option value="chant">chantée (voix naturelle)</option>
+          <option value="formants">chantée (robot)</option>
+          <option value="piper">parlée (voix naturelle)</option>
         </select>
       </label>
-      <label class="vch" data-mode="formants">Mélodie
+      <label class="vch" data-mode="chant formants">Mélodie
         <select id="vocoSrc"></select>
       </label>
       <label class="vch">Élocution
@@ -345,7 +346,7 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
       </label>
     </div>
     <div class="vrow">
-      <label class="vch" data-mode="formants">Vibrato
+      <label class="vch" data-mode="chant formants">Vibrato
         <input type="range" id="vocoVib" min="0" max="100" value="35" style="width:90px">
         <span class="v" id="vocoVibV">35 %</span>
       </label>
@@ -353,7 +354,7 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
         <input type="range" id="vocoSouffle" min="0" max="100" value="25" style="width:90px">
         <span class="v" id="vocoSouffleV">25 %</span>
       </label>
-      <label class="vch" data-mode="formants">Note fixe
+      <label class="vch" data-mode="chant formants">Note fixe
         <select id="vocoNote"></select>
       </label>
     </div>
@@ -408,6 +409,8 @@ kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2
 <script src="lame.min.js"></script>
 <script src="lexique.js"></script>
 <script src="exemples.js?v=15"></script>
+<!-- exemple avec 1,5 Mo de voix : chargé seulement quand on l ouvre -->
+<script id="chargeNoel">if (new URLSearchParams(location.search).get('ex') === 'noel') document.write('<script src="exemple-noel.js?v=1"><\/script>');</script>
 <script>
 /* =====================================================================
    MINI DAW - 4 pistes, synthese Web Audio (aucun echantillon externe)
@@ -1961,6 +1964,7 @@ function deserialize(d){
       t.notes.record = m;
     }
   });
+  if (ctx) refreshGains();        // décoder les prises a pu démarrer le moteur avec les anciennes pistes
   return true;
 }
 function save(){
@@ -2768,31 +2772,34 @@ function normaliser(buf, cible = 0.92){
   return buf;
 }
 
+// la mélodie choisie dans le vocodeur : une note par syllabe, {note, f, t, d} en secondes
+function notesDuChant(nSyl, vitesse){
+  const src = $('vocoSrc').value, notes = [];
+  if (src === 'fixe'){
+    const note = +$('vocoNote').value, d = 0.30 / vitesse;
+    for (let i = 0; i < nSyl; i++) notes.push({note, f:freqPure(note), t:i * d, d});
+    return notes;
+  }
+  const liste = [...pat(state.tracks[+src])].map(([k, len]) => {
+    const q = k.split('|');
+    return {note:+q[0], pas:+q[1], len};
+  });
+  // une seule note par pas : on garde la plus aiguë
+  const vus = {};
+  liste.forEach(n => { if (!vus[n.pas] || vus[n.pas].note < n.note) vus[n.pas] = n; });
+  Object.keys(vus).map(Number).sort((a, b) => a - b).forEach(pas => {
+    const n = vus[pas];
+    notes.push({note:n.note, f:freqPure(n.note), t:pas * stepDur(), d:Math.max(0.12, n.len * stepDur())});
+  });
+  return notes;
+}
+
 // programme tout le chant, renvoie sa durée
 function chante(c, sortie, t0){
   const syl = syllabes($('vocoTexte').value);
   const opt = {vitesse: +$('vocoVit').value / 100, timbre: +$('vocoTimbre').value / 100,
                vibrato: +$('vocoVib').value / 100, souffle: +$('vocoSouffle').value / 100};
-  const src = $('vocoSrc').value;
-  let notes = [];
-  if (src === 'fixe'){
-    const f = freqPure(+$('vocoNote').value);
-    const d = 0.30 / opt.vitesse;
-    syl.forEach((_, i) => notes.push({f, t:i * d, d}));
-  } else {
-    const t = state.tracks[+src];
-    const liste = [...pat(t)].map(([k, len]) => {
-      const q = k.split('|');
-      return {note:+q[0], pas:+q[1], len};
-    }).sort((a, b) => a.pas - b.pas || a.note - b.note);
-    // une seule note par pas : on garde la plus aiguë
-    const vus = {};
-    liste.forEach(n => { if (!vus[n.pas] || vus[n.pas].note < n.note) vus[n.pas] = n; });
-    Object.keys(vus).map(Number).sort((a,b)=>a-b).forEach(pas => {
-      const n = vus[pas];
-      notes.push({f:freqPure(n.note), t:pas * stepDur(), d:Math.max(0.12, n.len * stepDur())});
-    });
-  }
+  const notes = notesDuChant(syl.length, opt.vitesse);
   const n = Math.min(syl.length, notes.length);
   for (let i = 0; i < n; i++)
     chanteSyllabe(c, sortie, syl[i], notes[i].f, t0 + notes[i].t, notes[i].d, opt);
@@ -2851,36 +2858,131 @@ async function ajouterPrise(buf, blob, base){
 }
 const vmsgVoco = t => { $('vocoMsg').textContent = t || ''; $('vocoMsg').classList.toggle('on', !!t); };
 
-/* ---------- voix parlée : modèle neuronal Piper, chargé à la demande ---------- */
+/* ---------- voix naturelle : modèle neuronal Piper, chargé à la demande ---------- */
 const API_PHON = {a:'a', E:'ɛ', e:'e', i:'i', o:'o', O:'ɔ', u:'u', y:'y', '2':'ø', '@':'ə',
   A:'ɑ̃', 'Õ':'ɔ̃', 'Ẽ':'ɛ̃',
   p:'p', b:'b', t:'t', d:'d', k:'k', g:'ɡ', f:'f', v:'v', s:'s', z:'z',
   S:'ʃ', Z:'ʒ', m:'m', n:'n', N:'ɲ', l:'l', R:'ʁ', j:'j', w:'w'};
 let piper = null, piperEnCours = null;
 
+// Version figée : le modèle « main » a changé depuis, et rien ne dit qu il resterait compatible.
+const PIPER_LOCAL = {modele:'tts/fr_FR-siwis-medium.onnx', ort:'tts/'};
+const PIPER_LIGNE = {
+  modele:'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx',
+  ort:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/',
+  empreinte:'sha384-4uQjzVxVRlLf2zq2sqRNKh3IzetqQzu15fI6xgLQzhXYGJMtTZc/fvdszanED0Zp'
+};
+// le dossier tts/ s il est là (poste de développement), sinon Internet
+async function lieuPiper(){
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) try {
+    if ((await fetch(PIPER_LOCAL.modele + '.json', {method:'HEAD'})).ok) return PIPER_LOCAL;
+  } catch(e){}
+  return PIPER_LIGNE;
+}
+
+// télécharge en montrant l avancement, et garde une copie dans le navigateur pour la fois suivante
+async function telechargerModele(url, avance){
+  let cache = null;
+  if (url.startsWith('http')) try {
+    cache = await caches.open('seb-easy-daw-voix-v1');
+    const deja = await cache.match(url);
+    if (deja) return new Uint8Array(await deja.arrayBuffer());
+  } catch(e){ cache = null; }
+  const rep = await fetch(url);
+  if (!rep.ok) throw new Error('modèle introuvable (' + rep.status + ')');
+  const total = +rep.headers.get('content-length') || 63201294, blocs = [], lecteur = rep.body.getReader();
+  let lu = 0;
+  for (;;){
+    const {done, value} = await lecteur.read();
+    if (done) break;
+    blocs.push(value); lu += value.length;
+    avance && avance('Téléchargement de la voix, une seule fois… ' + Math.min(100, Math.round(lu / total * 100)) + ' %');
+  }
+  const tout = new Uint8Array(lu);
+  let o = 0;
+  blocs.forEach(b => { tout.set(b, o); o += b.length; });
+  if (cache) try { await cache.put(url, new Response(tout)); } catch(e){}   // mémoire pleine : tant pis
+  return tout;
+}
+
+/* Le modèle décide seul de la durée de chaque son (nœud « /Ceil »). Pour chanter, il faut la lui
+   imposer : on renomme la sortie de ce nœud, qui devient une sortie du modèle (durées naturelles),
+   et on déclare une entrée à son ancien nom (durées voulues). Le fichier ONNX est du protobuf :
+   ajouter des champs à la fin du graphe suffit, sans bibliothèque. */
+const DUREES_VOULUES = '/Ceil_output_0', DUREES_NATURELLES = '/CeiX_output_0';
+function ouvrirDurees(m){
+  const code = t => [...t].map(c => c.charCodeAt(0));
+  const varint = n => { const r = []; while (n > 127){ r.push(n % 128 + 128); n = Math.floor(n / 128); } r.push(n); return r; };
+  const champ = (num, corps) => [num << 3 | 2, ...varint(corps.length), ...corps];
+  let p = 0;
+  const lire = () => { let n = 0, f = 1, b; do { b = m[p++]; n += (b & 127) * f; f *= 128; } while (b & 128); return n; };
+  let debut = -1, corps = 0, fin = 0;
+  while (p < m.length){                               // champs du modèle ; le graphe est le n° 7
+    const deb = p, cle = lire(), type = cle & 7;
+    if (type === 0) lire();
+    else if (type === 2){
+      const n = lire();
+      if (cle >> 3 === 7){ debut = deb; corps = p; fin = p + n; }
+      p += n;
+    }
+    else throw new Error('modèle de voix illisible');
+  }
+  if (debut < 0) throw new Error('modèle de voix illisible');
+  const graphe = m.slice(corps, fin), motif = champ(2, code(DUREES_VOULUES)), vus = [];
+  for (let i = graphe.indexOf(motif[0]); i >= 0; i = graphe.indexOf(motif[0], i + 1)){
+    let k = 1; while (k < motif.length && graphe[i + k] === motif[k]) k++;
+    if (k === motif.length) vus.push(i);
+  }
+  if (vus.length !== 1) throw new Error('modèle de voix inattendu');
+  graphe.set(code(DUREES_NATURELLES), vus[0] + 2);
+  const dim = champ(1, [8, 1]), forme = champ(2, [...dim, ...dim, ...champ(1, champ(2, code('n')))]);
+  const decl = nom => [...champ(1, code(nom)), ...champ(2, champ(1, [8, 1, ...forme]))];
+  const plus = [...champ(11, decl(DUREES_VOULUES)), ...champ(12, decl(DUREES_NATURELLES))];
+  const tete = [7 << 3 | 2, ...varint(graphe.length + plus.length)];
+  const out = new Uint8Array(debut + tete.length + graphe.length + plus.length + m.length - fin);
+  let o = 0;
+  [m.subarray(0, debut), tete, graphe, plus, m.subarray(fin)].forEach(b => { out.set(b, o); o += b.length; });
+  return out;
+}
+
 async function chargerPiper(avance){
   if (piper) return piper;
   if (piperEnCours) return piperEnCours;
   piperEnCours = (async () => {
+    const lieu = await lieuPiper();
     if (typeof ort === 'undefined'){
       avance && avance('Chargement du moteur…');
       await new Promise((ok, ko) => {
         const sc = document.createElement('script');
-        sc.src = 'tts/ort.min.js'; sc.onload = ok;
-        sc.onerror = () => ko(new Error('dossier tts/ absent'));
+        if (lieu.empreinte){ sc.integrity = lieu.empreinte; sc.crossOrigin = 'anonymous'; }
+        sc.src = lieu.ort + 'ort.min.js'; sc.onload = ok;
+        sc.onerror = () => { sc.remove(); ko(new Error('moteur inaccessible, vérifie ta connexion')); };
         document.head.appendChild(sc);
       });
     }
-    ort.env.wasm.wasmPaths = new URL('tts/', location.href).href;
+    ort.env.wasm.wasmPaths = new URL(lieu.ort, location.href).href;
     ort.env.wasm.numThreads = 1;
     ort.env.logLevel = 'error';
-    avance && avance('Chargement de la voix (63 Mo, une seule fois)…');
-    const cfg = await (await fetch('tts/fr_FR-siwis-medium.onnx.json')).json();
-    const sess = await ort.InferenceSession.create('tts/fr_FR-siwis-medium.onnx');
+    const cfg = await (await fetch(lieu.modele + '.json')).json();
+    const modele = await telechargerModele(lieu.modele, avance);
+    avance && avance('Préparation de la voix…');
+    const sess = await ort.InferenceSession.create(ouvrirDurees(modele));
     piper = {sess, cfg};
     return piper;
   })();
   try { return await piperEnCours; } finally { piperEnCours = null; }
+}
+
+// fait parler le modèle ; durees(naturelles) renvoie les durées à imposer, en trames
+async function synthetiser(sess, ids, echelles, durees){
+  const passe = async d => sess.run({
+    input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+    input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
+    scales: new ort.Tensor('float32', Float32Array.from(echelles), [3]),
+    [DUREES_VOULUES]: new ort.Tensor('float32', Float32Array.from(d), [1, 1, ids.length])
+  });
+  const nat = (await passe(ids.map(() => 1)))[DUREES_NATURELLES].data;   // première passe, très courte
+  return (await passe(durees ? durees(nat) : nat)).output.data;
 }
 
 // texte -> suite d identifiants attendue par le modèle (le dictionnaire fait le travail)
@@ -2919,13 +3021,7 @@ async function parlerPiperInterne(texte, avance){
   if (ids.length < 5) throw new Error('rien à dire');
   avance && avance('Synthèse…');
   const debit = 1 / (+$('vocoVit').value / 100);        // même curseur que pour le chant
-  const r = await sess.run({
-    input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
-    input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
-    scales: new ort.Tensor('float32', Float32Array.from(
-      [cfg.inference.noise_scale, debit, cfg.inference.noise_w]), [3])
-  });
-  const pcm = r.output.data, srModele = cfg.audio.sample_rate;
+  const pcm = await synthetiser(sess, ids, [cfg.inference.noise_scale, debit, cfg.inference.noise_w]), srModele = cfg.audio.sample_rate;
   const demiTons = +$('vocoTrans').value;
   const ratio = Math.pow(2, demiTons / 12);             // transposition à l ancienne : la vitesse suit
   initAudio();
@@ -2938,6 +3034,246 @@ async function parlerPiperInterne(texte, avance){
   }
   normaliser(buf, 0.9);
   return buf;
+}
+
+/* ---------- chant naturel : Piper tient les syllabes, la hauteur est calée sur la mélodie ---------- */
+const TRAME = 256;                                    // échantillons par trame du modèle
+const ORIGINE = 0.35;                                 // silence avant la première note d une phrase, en s
+
+// syllabes + notes -> suite de sons {ids, syl, voy} ; syl = -1 pour un silence
+function sonsDuChant(syl, notes, map){
+  const sons = [];
+  const son = (c, i, voy) => sons.push({ids:[...API_PHON[c]].flatMap(x => map[x] || []), syl:i, voy});
+  syl.forEach((y, i) => {
+    if (i){
+      const trou = notes[i].t - notes[i-1].t - notes[i-1].d;
+      if (trou > 0.3) sons.push({ids:map[','], syl:-1});
+      if (trou > 0.15 || syl[i-1].motFin) sons.push({ids:map[' '], syl:-1});
+    }
+    y.cons.forEach(c => son(c, i, false));
+    son(y.voy, i, true);
+    (y.apres || []).forEach(c => son(c, i, false));
+  });
+  sons.push({ids:map['.'], syl:-1});
+  return sons;
+}
+
+// durée voulue de chaque son, en secondes : la voyelle tombe sur la note et la tient,
+// les consonnes d attaque la précèdent, celles de fin se logent au bout
+function planDuChant(sons, nat, notes, vitesse){
+  const n = notes.length, cible = sons.map(() => 0), somme = l => l.reduce((a, b) => a + b, 0);
+  const T = notes.map(x => ORIGINE + x.t), voy = [], att = [], coda = [];
+  sons.forEach((s, k) => { if (s.voy) voy[s.syl] = k; });
+  for (let i = 0; i < n; i++){ att[i] = []; coda[i] = []; }
+  sons.forEach((s, k) => { if (s.syl >= 0 && !s.voy) (k < voy[s.syl] ? att : coda)[s.syl].push(k); });
+  const dAtt = att.map((l, i) => {
+    const d = l.map(k => clamp(nat[k] / vitesse, 0.045, 0.15)), place = i ? T[i] - T[i-1] : ORIGINE;
+    const x = Math.min(1, 0.45 * place / (somme(d) || 1));
+    return d.map(v => v * x);
+  });
+  for (let i = 0; i < n; i++){
+    const suite = i + 1 < n ? T[i+1] - somme(dAtt[i+1]) : T[i] + notes[i].d;
+    const vides = sons.map((s, k) => k).filter(k => sons[k].syl === -1 && k > voy[i] && (i + 1 === n || k < voy[i+1]));
+    const muet = vides.length && i + 1 < n;           // sans silence disponible, la voyelle va jusqu au bout
+    const tenue = Math.max(0.05, (muet ? Math.min(suite, T[i] + notes[i].d + 0.05) : suite) - T[i]);
+    let d = coda[i].map(k => clamp(nat[k] / vitesse, 0.045, 0.14));
+    const x = Math.min(1, 0.4 * tenue / (somme(d) || 1));
+    d = d.map(v => v * x);
+    att[i].forEach((k, j) => { cible[k] = dAtt[i][j]; });
+    coda[i].forEach((k, j) => { cible[k] = d[j]; });
+    cible[voy[i]] = tenue - somme(d);
+    const reste = i + 1 < n ? Math.max(0, suite - T[i] - tenue) : 0.35;
+    vides.forEach(k => { cible[k] = reste / vides.length; });
+  }
+  return {avant:T[0] - somme(dAtt[0]), cible};
+}
+
+// hauteur de la voix par la méthode YIN, une valeur toutes les 128 échantillons (0 = non voisé)
+function hauteurs(x, sr){
+  const PAS = 128, W = 400, MAX = Math.ceil(sr / 100), MIN = Math.floor(sr / 480), brut = [];
+  let fort = 0;
+  for (let i = 0; i < x.length; i++) fort = Math.max(fort, Math.abs(x[i]));
+  const d = new Float32Array(MAX + 2);
+  for (let c = 0; c < x.length; c += PAS){
+    const a = c - (W + MAX >> 1);
+    let e = 0;
+    for (let j = 0; j < W; j++){ const v = x[a + j] || 0; e += v * v; }
+    if (Math.sqrt(e / W) < 0.015 * fort || a < 0 || a + W + MAX + 1 >= x.length){ brut.push(0); continue; }
+    let cumul = 0, mieux = 0, min = 9;
+    for (let t = 1; t <= MAX; t++){
+      let s = 0;
+      for (let j = 0; j < W; j++){ const v = x[a + j] - x[a + j + t]; s += v * v; }
+      cumul += s; d[t] = cumul ? s * t / cumul : 1;
+    }
+    for (let t = MIN; t < MAX; t++)
+      if (d[t] < 0.15 && d[t] <= d[t+1]){ mieux = t; min = d[t]; break; }
+      else if (d[t] < min){ min = d[t]; mieux = t; }
+    if (min > 0.35){ brut.push(0); continue; }
+    const g = d[mieux-1], m = d[mieux], h = d[mieux+1], den = g - 2 * m + h;
+    brut.push(sr / (mieux + (den > 0 ? clamp((g - h) / 2 / den, -0.5, 0.5) : 0)));
+  }
+  return brut.map((v, i) => {                         // médiane sur cinq : efface les sauts d octave isolés
+    const w = brut.slice(Math.max(0, i - 2), i + 3).filter(Boolean).sort((a, b) => a - b);
+    return v && w.length > 1 ? w[w.length >> 1] : 0;
+  });
+}
+
+// repères posés à chaque période de la voix
+function reperes(x, f0, sr){
+  const n = x.length, y = Float32Array.from(x), k = 1 - Math.exp(-2 * Math.PI * 900 / sr), M = [];
+  for (let i = 1; i < n; i++) y[i] = y[i-1] + k * (y[i] - y[i-1]);           // passe-bas aller-retour
+  for (let i = n - 2; i >= 0; i--) y[i] = y[i+1] + k * (y[i] - y[i+1]);
+  const f = i => f0[Math.min(f0.length - 1, Math.round(i / 128))] || 0;
+  let t = 0, voise = false;
+  while (t < n){
+    if (!f(t)){ M.push(t); t += 110; voise = false; continue; }
+    const T = sr / f(t);
+    let c = t;
+    if (!voise){                                       // entrée dans une zone voisée : la crête
+      for (let i = t; i < Math.min(n, t + T); i++) if (y[i] > y[c]) c = i;
+    } else {                                           // ensuite : la période la plus ressemblante
+      const p = M[M.length - 1], w = Math.round(T / 2), hi = Math.round(p + 1.2 * T);
+      let mieux = -Infinity;
+      c = Math.round(p + T);
+      if (p - w >= 0 && hi + w < n) for (let q = Math.round(p + 0.8 * T); q <= hi; q++){
+        let s = 0, e = 1e-9;
+        for (let j = -w; j < w; j++){ s += y[p+j] * y[q+j]; e += y[q+j] * y[q+j]; }
+        s /= Math.sqrt(e);
+        if (s > mieux){ mieux = s; c = q; }
+      }
+    }
+    if (c >= n) break;
+    M.push(c); voise = true;
+    t = Math.round(c + (f(c) ? sr / f(c) : 110));
+  }
+  return M;
+}
+
+// change la hauteur sans toucher au timbre ni à la durée (TD-PSOLA) ; cible(t) en Hz
+function recaler(x, f0, M, sr, cible){
+  const n = x.length, y = new Float32Array(n), poids = new Float32Array(n);
+  const f = i => f0[Math.min(f0.length - 1, Math.round(i / 128))] || 0;
+  let t = M[0] || 0, i = 0;
+  while (t < n - 1){
+    while (i + 1 < M.length && Math.abs(M[i+1] - t) <= Math.abs(M[i] - t)) i++;
+    const m = M[i], v = f(m), T = v ? Math.round(sr / v) : 110, o = Math.round(t);
+    for (let j = -T; j < T; j++){
+      if (m + j < 0 || m + j >= n || o + j < 0 || o + j >= n) continue;
+      const h = 0.5 + 0.5 * Math.cos(Math.PI * j / T);
+      y[o+j] += x[m+j] * h; poids[o+j] += h;
+    }
+    t += v ? sr / cible(t / sr) : 110;
+  }
+  for (let j = 0; j < n; j++) y[j] /= Math.max(poids[j], 0.35);
+  return y;
+}
+
+// hauteur à chanter : court glissé entre les notes, vibrato qui s installe sur les notes tenues
+function courbeDuChant(notes, vibrato){
+  let i = 0;
+  const G = 0.07;
+  return t => {
+    t -= ORIGINE;
+    while (i + 1 < notes.length && t >= notes[i+1].t - G) i++;
+    while (i > 0 && t < notes[i].t - G) i--;
+    const c = notes[i], avant = notes[i-1], r = clamp((t - c.t + G) / G, 0, 1);
+    let m = avant ? avant.note + (c.note - avant.note) * (0.5 - 0.5 * Math.cos(Math.PI * r)) : c.note;
+    if (c.d > 0.45) m += vibrato * 0.8 * clamp((t - c.t - 0.22) / 0.25, 0, 1) * Math.sin(2 * Math.PI * 5.4 * (t - c.t));
+    return freqPure(m + 0.04 * Math.sin(t * 7.3) * Math.sin(t * 3.1));         // jamais parfaitement fixe
+  };
+}
+
+// coupe un long texte en phrases, aux fins de mots : le modèle s essouffle au-delà
+function phrasesDuChant(syl, notes){
+  const out = [];
+  let a = 0;
+  for (let i = 1; i <= syl.length; i++){
+    const trou = i < syl.length ? notes[i].t - notes[i-1].t - notes[i-1].d : 9, n = i - a;
+    if (i === syl.length || (syl[i-1].motFin && (trou > 0.6 || (n >= 8 && trou > 0.2) || n >= 20))){ out.push([a, i]); a = i; }
+  }
+  return out;
+}
+
+/* Chante un texte. notes : [{note, t, d}], une par syllabe ; harmonie : mêmes instants, autre hauteur.
+   Renvoie un AudioBuffer mono où l instant 0 est l origine des notes. */
+async function chanterPiper(texte, notes, {vibrato = 0.35, vitesse = 1, harmonie = null} = {}, avance){
+  const {sess, cfg} = await chargerPiper(avance);
+  let syl = syllabes(texte);
+  const n = Math.min(syl.length, notes.length);
+  if (!n) throw new Error('rien à chanter');
+  syl = syl.slice(0, n);
+  notes = notes.slice(0, n).map(x => ({...x}));
+  if (notes[0].t < 0.12){                              // pas la place pour la consonne d attaque
+    const r = Math.min(0.12 - notes[0].t, notes[0].d / 3);
+    notes[0].t += r; notes[0].d -= r;
+  }
+  initAudio();
+  const sr = cfg.audio.sample_rate, fin = notes[n-1].t + notes[n-1].d + 0.5;
+  const buf = ctx.createBuffer(1, Math.ceil(fin * sr), sr), out = buf.getChannelData(0);
+  const phrases = phrasesDuChant(syl, notes);
+  for (const [p, [a, b]] of phrases.entries()){
+    avance && avance('Chant… ' + (p + 1) + '/' + phrases.length);
+    await new Promise(r => setTimeout(r, 0));          // laisse le message s afficher
+    const t0 = notes[a].t, local = l => l.slice(a, b).map(x => ({...x, t:x.t - t0}));
+    const ns = local(notes), sons = sonsDuChant(syl.slice(a, b), ns, cfg.phoneme_id_map);
+    const ids = [1, 0], qui = [-1, -1];                // début, blanc
+    sons.forEach((s, k) => s.ids.forEach(id => { ids.push(id, 0); qui.push(k, k); }));
+    ids.push(2); qui.push(-2);
+    const x = await synthetiser(sess, ids, [0.45, 1, 0.1], nat => {
+      const parSon = sons.map((s, k) => qui.reduce((v, q, j) => v + (q === k ? nat[j] : 0), 0) * TRAME / sr);
+      const {avant, cible} = planDuChant(sons, parSon, ns, vitesse);
+      return enTrames(qui, nat, k => k === -1 ? avant : k === -2 ? 0.1 : cible[k], sr);
+    });
+    const f0 = hauteurs(x, sr), M = reperes(x, f0, sr);
+    const y = recaler(x, f0, M, sr, courbeDuChant(ns, vibrato));
+    if (harmonie){                                     // seconde voix, un souffle plus tard
+      const h = recaler(x, f0, M, sr, courbeDuChant(local(harmonie.slice(0, n)), vibrato * 0.7)), r = Math.round(0.012 * sr);
+      for (let j = r; j < y.length; j++) y[j] += 0.42 * h[j-r];
+    }
+    resserrer(y, sr);
+    const o = Math.round((t0 - ORIGINE) * sr);
+    for (let j = Math.max(0, -o); j < y.length && o + j < out.length; j++) out[o+j] += y[j];
+  }
+  return normaliser(buf, 0.9);
+}
+
+// répartit les durées sur les identifiants, en trames entières et sans dérive
+function enTrames(qui, nat, duree, sr){
+  const d = [], poids = {};
+  qui.forEach((k, j) => { poids[k] = (poids[k] || 0) + nat[j] + 0.5; });
+  let bord = 0, pose = 0;
+  qui.forEach((k, j) => {
+    bord += duree(k) * (nat[j] + 0.5) / poids[k] * sr / TRAME;
+    const n = Math.max(0, Math.round(bord) - pose);
+    d.push(n); pose += n;
+  });
+  return d;
+}
+
+// rapproche les sons faibles des sons forts : la voix reste lisible dans le mixage
+function resserrer(y, sr){
+  const n = y.length, W = Math.round(0.03 * sr), cumul = new Float64Array(n + 1), e = new Float32Array(n);
+  for (let i = 0; i < n; i++) cumul[i+1] = cumul[i] + y[i] * y[i];
+  let fort = 1e-6, pic = 1e-6;
+  for (let i = 0; i < n; i++){
+    const a = Math.max(0, i - (W >> 1)), b = Math.min(n, i + (W >> 1));
+    e[i] = Math.sqrt((cumul[b] - cumul[a]) / (b - a)); fort = Math.max(fort, e[i]);
+  }
+  for (let i = 0; i < n; i++){ y[i] *= Math.pow(Math.max(e[i] / fort, 0.03), -0.3); pic = Math.max(pic, Math.abs(y[i])); }
+  for (let i = 0; i < n; i++) y[i] = Math.tanh(1.6 * y[i] / pic);
+}
+
+// ce que demande le vocodeur : la voix parlée ou chantée du modèle
+async function voixNaturelle(avance){
+  const texte = $('vocoTexte').value;
+  if ($('vocoVoix').value === 'piper') return parlerPiper(texte, avance);
+  if (piperOccupe) throw new Error('une synthèse est déjà en cours');
+  piperOccupe = true;
+  try {
+    const vitesse = +$('vocoVit').value / 100;
+    return await chanterPiper(texte, notesDuChant(syllabes(texte).length, vitesse),
+                              {vitesse, vibrato:+$('vocoVib').value / 100}, avance);
+  } finally { piperOccupe = false; }
 }
 
 /* ---------- commandes du vocodeur ---------- */
@@ -2979,7 +3315,7 @@ function majPhon(){
 function majModeVoix(){
   const mode = $('vocoVoix').value;
   document.querySelectorAll('[data-mode]').forEach(el => {
-    el.style.display = el.dataset.mode === mode ? '' : 'none';
+    el.style.display = el.dataset.mode.split(' ').includes(mode) ? '' : 'none';
   });
   majPhon();
 }
@@ -3007,10 +3343,10 @@ $('vocoPlay').addEventListener('click', async () => {
   if (vocoSortie) return arreterVoco();
   initAudio();
   if (ctx.state === 'suspended') await ctx.resume();
-  if ($('vocoVoix').value === 'piper'){
+  if ($('vocoVoix').value !== 'formants'){
     try {
       vmsgVoco('Préparation…');
-      const buf = await parlerPiper($('vocoTexte').value, vmsgVoco);
+      const buf = await voixNaturelle(vmsgVoco);
       const src = ctx.createBufferSource(); src.buffer = buf;
       vocoSortie = ctx.createGain(); vocoSortie.gain.value = 0.9;
       src.connect(vocoSortie).connect(master);
@@ -3018,7 +3354,7 @@ $('vocoPlay').addEventListener('click', async () => {
       $('vocoPlay').classList.add('on'); $('vocoPlayL').textContent = 'Arrêter';
       vocoTimer = setTimeout(arreterVoco, (buf.duration + 0.2) * 1000);
       vmsgVoco('');
-    } catch(e){ arreterVoco(); vmsgVoco('Voix parlée indisponible : ' + e.message); }
+    } catch(e){ arreterVoco(); vmsgVoco('Voix naturelle indisponible : ' + e.message); }
     return;
   }
   vocoSortie = ctx.createGain();
@@ -3033,16 +3369,16 @@ $('vocoPlay').addEventListener('click', async () => {
 
 $('vocoPrise').addEventListener('click', async () => {
   initAudio();
-  if ($('vocoVoix').value === 'piper'){
+  if ($('vocoVoix').value !== 'formants'){
     try {
       vmsgVoco('Préparation…');
-      const buf = await parlerPiper($('vocoTexte').value, vmsgVoco);
+      const buf = await voixNaturelle(vmsgVoco);
       vmsgVoco('Encodage…');
       const blob = (typeof lamejs !== 'undefined' && lamejs.Mp3Encoder)
         ? await mp3De(buf, () => {}) : wavStereo(buf);
-      await ajouterPrise(buf, blob, 'Voix parlée');
+      await ajouterPrise(buf, blob, $('vocoVoix').value === 'chant' ? 'Chant' : 'Voix parlée');
       return;
-    } catch(e){ vmsgVoco('Voix parlée indisponible : ' + e.message); return; }
+    } catch(e){ vmsgVoco('Voix naturelle indisponible : ' + e.message); return; }
   }
   const sr = ctx.sampleRate;
   const essai = new OfflineAudioContext(1, sr, sr);

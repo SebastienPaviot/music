@@ -233,6 +233,8 @@ function charger({avecLexique = true, avecExemples = true, mutations} = {}){
     vm.runInContext(fs.readFileSync(path.join(RACINE, 'lexique.js'), 'utf8'), contexte);
   if (avecExemples && fs.existsSync(path.join(RACINE, 'exemples.js')))
     vm.runInContext(fs.readFileSync(path.join(RACINE, 'exemples.js'), 'utf8'), contexte);
+  if (avecExemples && fs.existsSync(path.join(RACINE, 'exemple-noel.js')))
+    vm.runInContext(fs.readFileSync(path.join(RACINE, 'exemple-noel.js'), 'utf8'), contexte);
 
   vm.runInContext(script, contexte, {filename: 'daw.html'});
 
