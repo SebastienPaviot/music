@@ -102,8 +102,8 @@ function fauxContexte(journal, sampleRate = 48000){
         journal.connexions++;
         return cible;
       },
-      disconnect(){},
-      start(t = 0, offset){ journal.departs.push({type, t, offset, id}); },
+      disconnect(){ journal.debranches.push({id, a: ctx.currentTime}); },
+      start(t = 0, offset){ journal.departs.push({type, t, offset, id, a: ctx.currentTime}); },
       stop(t){ journal.arrets.push({type, t, id}); }
     }, extra);
     if (type === 'gain') journal.gains.set(id, n.gain);   // seuls les gains atténuent
@@ -153,9 +153,9 @@ function charger({avecLexique = true, avecExemples = true, mutations} = {}){
     script = script.replace(cherche, par);
   });
 
-  const journal = {departs: [], arrets: [], params: [], liens: [], gains: new Map(),
+  const journal = {departs: [], arrets: [], debranches: [], params: [], liens: [], gains: new Map(),
                    connexions: 0, compteur: 0,
-                   vider(){ this.departs.length = 0; this.arrets.length = 0;
+                   vider(){ this.departs.length = 0; this.arrets.length = 0; this.debranches.length = 0;
                             this.params.length = 0; this.liens.length = 0; this.gains.clear(); }};
   const stockage = new Map();
 
@@ -224,6 +224,25 @@ function charger({avecLexique = true, avecExemples = true, mutations} = {}){
   bac.OfflineAudioContext = function(canaux, longueur, sr){
     const c = fauxContexte(journal, sr);
     c.length = longueur;
+    // Le temps avance de pause en pause, comme dans un vrai rendu : à chaque suspend(t),
+    // on attend que l'application ait repris la main avant de continuer.
+    const pauses = [];
+    let reprendre = null;
+    c.suspend = t => new Promise(r => pauses.push({t, r}));
+    c.resume = () => { if (reprendre) reprendre(); return Promise.resolve(); };
+    c.startRendering = async () => {
+      while (pauses.length){
+        pauses.sort((x, y) => x.t - y.t);
+        const p = pauses.shift();
+        c.currentTime = p.t;
+        const reprise = new Promise(r => { reprendre = r; });
+        p.r();
+        await reprise;
+      }
+      c.currentTime = longueur / sr;
+      return c.createBuffer(canaux, 1024, sr);
+    };
+    if (bac.__sansPause) delete c.suspend;           // Firefox ne sait pas suspendre un rendu
     return c;
   };
 

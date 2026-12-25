@@ -415,6 +415,56 @@ groupe('Les notes s éteignent', () => {
 });
 
 /* ===================================================================== */
+groupe('Export audio au fil du rendu', async () => {
+  const neuf = charger();
+  const r = await neuf.ev(`(async () => {
+    loadDemo(); initAudio();
+    state.humain = 0; state.swing = 0.1;
+    const direct = ctx, morceau = state.tracks, bilan = {};
+    const essai = async (sansPause, pendant) => {
+      globalThis.__sansPause = sansPause;
+      __journal.vider();
+      let n = 0;
+      await rendreMorceau(x => { n++; if (pendant) pendant(n); }, 6);
+      const arret = new Map(__journal.arrets.map(a => [a.id, a.t]));
+      const vers = new Map();
+      __journal.liens.forEach(l => { if (!vers.has(l.de)) vers.set(l.de, []); vers.get(l.de).push(l.vers); });
+      const coupes = new Map(__journal.debranches.map(d => [d.id, d.a]));
+      let tropTot = 0, enRetard = 0, oubliees = 0;
+      const derniere = Math.max(...__journal.departs.map(d => d.t));
+      const notes = __journal.departs.filter(d => arret.has(d.id));
+      notes.forEach(d => {
+        if (d.t < d.a) enRetard++;
+        const vu = new Set(), pile = [d.id]; let coupe = Infinity;
+        while (pile.length){
+          const id = pile.pop();
+          if (vu.has(id)) continue;
+          vu.add(id);
+          if (coupes.has(id)) coupe = Math.min(coupe, coupes.get(id));
+          (vers.get(id) || []).forEach(v => pile.push(v));
+        }
+        if (coupe < arret.get(d.id)) tropTot++;
+        if (coupe > arret.get(d.id) + 3 && arret.get(d.id) < derniere - 3) oubliees++;
+      });
+      return {n, tropTot, enRetard, oubliees, departs:notes.map(d => d.t.toFixed(6)).sort()};
+    };
+    const fil = await essai(false), bloc = await essai(true);
+    const vol = morceau[0].vol;
+    const modifie = await essai(false, n => { if (n === 2){ morceau[0].inst = 'piano'; state.bpm = 190; bilan.pendant = ctx === direct && state.tracks === morceau; } });
+    return {fil, bloc, modifie, bilan, rendu:ctx === direct && state.tracks === morceau, bpm:state.bpm};
+  })()`);
+  verifie('le rendu avance par étapes', r.fil.n > 10, r.fil.n + ' étapes');
+  egal('toutes les notes partent, au même instant que programmées d un bloc', r.fil.departs, r.bloc.departs);
+  verifie('il y a bien des notes', r.fil.departs.length > 100, r.fil.departs.length + ' sources');
+  egal('aucune note n est programmée trop tard', r.fil.enRetard, 0);
+  egal('aucune note n est débranchée avant sa fin', r.fil.tropTot, 0);
+  egal('les notes finies ne restent pas branchées', r.fil.oubliees, 0);
+  egal('modifier le morceau pendant l export ne change pas le fichier', r.modifie.departs, r.fil.departs);
+  verifie('l écran garde son moteur audio pendant l export', r.bilan.pendant);
+  verifie('et le retrouve après', r.rendu && r.bpm === 190);
+});
+
+/* ===================================================================== */
 groupe('Copier-coller et effacement', () => {
   const r = ev(`(() => {
     loadDemo();

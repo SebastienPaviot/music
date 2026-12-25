@@ -6,6 +6,9 @@ const {execFileSync} = require('child_process');
 const path = require('path');
 
 const PANNES = [
+  ['l export garde branchées toutes les notes finies (plus de 9 minutes pour un morceau de 3)',
+   ['if (p.fin + RENDU_MARGE > t) return true;', 'return true;']],
+
   ['un exemple chanté s ouvre avec sa voix coupée',
    ['if (ctx) refreshGains();        // décoder', '// décoder']],
 

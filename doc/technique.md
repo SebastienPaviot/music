@@ -259,8 +259,15 @@ types MIME — c'est la raison d'être de `serveur.py` — et une seule synthès
 
 `rendreMorceau()` prend un nombre de boucles (1 à 64, demandé dans la fenêtre d'export) et
 répète le motif d'autant. Elle sauvegarde les globales audio, monte le même graphe dans un
-`OfflineAudioContext` de même fréquence d'échantillonnage, programme tout le morceau, rend,
-puis restaure. Des `suspend()` échelonnés servent à afficher l'avancement.
+`OfflineAudioContext` de même fréquence d'échantillonnage, et ne les prête au rendu que le temps
+de programmer des notes : l'écran garde son moteur audio pendant l'export.
+
+Le rendu se met en pause toutes les demi-secondes (`suspend()`). À chaque pause, on programme les
+notes qui arrivent et on **débranche celles qui sont finies**, piste par piste. C'est ce qui rend
+l'export rapide : un nœud terminé mais encore branché est parcouru par le navigateur à chaque bloc
+de 128 échantillons, jusqu'à la fin. Tout programmer d'un coup donne le même son, mais « La nuit
+s'allume » (4 242 notes) n'était pas finie après 9 minutes ; il en faut moins d'une aujourd'hui.
+Un navigateur sans `OfflineAudioContext.suspend` (Firefox) garde l'ancienne méthode, lente.
 
 L'encodage MP3 rend la main entre les paquets via un `MessageChannel` — et non `setTimeout`,
 qui est bridé à une exécution par seconde dans un onglet en arrière-plan.
@@ -312,6 +319,6 @@ Hors de portée du harnais : le rendu sonore, l'interface, le micro, Piper, la l
 - Toutes les notes sortent au même niveau : il n'y a pas encore de nuance par note.
 - Une seule sauvegarde locale ; ouvrir un exemple puis modifier écrase le morceau précédent.
 - `localStorage` plafonne autour de 5 Mo, prises comprises.
-- Le rendu hors ligne tourne à peu près en temps réel : un morceau de 5 minutes demande quelques
-  minutes d'export audio.
+- L'export audio demande environ un quart à un tiers de la durée du morceau, encodage MP3 compris
+  (mesuré sur un PC à 16 cœurs logiques) ; bien plus dans Firefox, qui ne sait pas suspendre un rendu.
 - L'enregistrement micro exige `http://localhost` (ou HTTPS) ; en `file://` Chrome refuse souvent.

@@ -2204,43 +2204,106 @@ let rsz = null;
 window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(renderRoll, 120); });
 
 /* ========================== EXPORT AUDIO =========================== */
-// rejoue tout le morceau dans un OfflineAudioContext et renvoie le buffer stereo
+// Rejoue tout le morceau dans un OfflineAudioContext et renvoie le buffer stéréo.
+// Le rendu s arrête toutes les demi-secondes : on y ajoute les notes qui arrivent et on débranche
+// celles qui sont finies. Sinon le navigateur les parcourt toutes, à chaque instant, jusqu au bout.
+const RENDU_TRANCHE = 0.5;      // secondes de musique entre deux arrêts
+const RENDU_AVANCE  = 0.3;      // les notes sont programmées au moins ce temps avant de sonner
+const RENDU_MARGE   = 0.3;      // et débranchées ce temps après l arrêt de leur dernière source
+
 async function rendreMorceau(progression, boucles){
   initAudio();
   const sr = ctx.sampleRate;
   const tours = Math.max(1, Math.min(64, Math.round(boucles || 1)));
-  const pas = state.steps, base = 60 / state.bpm / 4;
-  let duree = 0;
-  for (let i = 0; i < pas * tours; i++) duree += base * (i % 2 === 0 ? 1 + state.swing : 1 - state.swing);
-  duree += 3.5;                                        // queue de reverbe et d echo
-  const sauve = {ctx, master, verb, buses, noiseBuf};
-  ctx = new OfflineAudioContext(2, Math.ceil(sr * duree), sr);
-  construireGraphe();
-  let t = 0;
-  const anySolo = state.tracks.some(x => x.solo);
-  for (let i = 0; i < pas * tours; i++){
-    const s = i % pas;                                 // on rejoue le motif autant de fois
-    state.tracks.forEach((tr, k) => {
-      if (tr.mute || (anySolo && !tr.solo)) return;
-      pat(tr).forEach((len, cle) => {
-        const q = cle.split('|');
-        if (+q[1] === s) trigger(k, t, +q[0], len, nuanceDe(tr, cle));
-      });
+  const pas = state.steps, total = pas * tours, base = stepDur();
+  const debuts = [0];                                  // instant de chaque pas, swing compris
+  for (let i = 0; i < total; i++)
+    debuts.push(debuts[i] + base * (i % 2 === 0 ? 1 + state.swing : 1 - state.swing));
+  const duree = debuts[total] + 3.5;                   // queue de reverbe et d echo
+
+  // photo du morceau : le modifier pendant l export ne change pas le fichier
+  const photo = {bpm:state.bpm, humain:state.humain, master:state.master,
+                 tracks:state.tracks.map(t => Object.assign({}, t, {fx:Object.assign({}, t.fx)}))};
+  const parPas = Array.from({length:pas}, () => []);
+  const anySolo = photo.tracks.some(x => x.solo);
+  photo.tracks.forEach((tr, k) => {
+    if (tr.mute || (anySolo && !tr.solo)) return;
+    pat(tr).forEach((len, cle) => {
+      const q = cle.split('|');
+      if (parPas[+q[1]]) parPas[+q[1]].push({k, note:+q[0], len, nuance:nuanceDe(tr, cle)});
     });
-    t += base * (i % 2 === 0 ? 1 + state.swing : 1 - state.swing);
-  }
-  if (progression){                                    // points d etape pour l affichage
-    for (let x = 2; x < duree; x += Math.max(2, duree / 12)){
-      const inst = x;
-      ctx.suspend(inst).then(() => { progression(inst / duree); ctx.resume(); });
+  });
+
+  // les instruments jouent dans les globales audio : on les prête au rendu, le temps d un appel
+  const hors = new OfflineAudioContext(2, Math.ceil(sr * duree), sr);
+  let rendu = {ctx:hors, master:null, verb:null, buses:[], noiseBuf:null};
+  const dansLeRendu = fn => {
+    const direct = {ctx, master, verb, buses, noiseBuf};
+    const ecran = {bpm:state.bpm, humain:state.humain, master:state.master, tracks:state.tracks};
+    ({ctx, master, verb, buses, noiseBuf} = rendu);
+    Object.assign(state, photo);
+    try { return fn(); }
+    finally {
+      Object.assign(state, ecran);
+      ({ctx, master, verb, buses, noiseBuf} = direct);
     }
+  };
+  dansLeRendu(() => { construireGraphe(); rendu = {ctx, master, verb, buses, noiseBuf}; });
+
+  let fin = 0;                                         // dernier arrêt de source demandé
+  ['createOscillator', 'createBufferSource'].forEach(f => {
+    const creer = hors[f].bind(hors);
+    hors[f] = () => {
+      const n = creer(), arreter = n.stop.bind(n);
+      n.stop = t => { fin = Math.max(fin, t); return arreter(t); };
+      return n;
+    };
+  });
+
+  let i = 0, paquets = [];                             // paquet : les notes d une piste, d une tranche
+  const programmer = jusqua => dansLeRendu(() => {
+    const vrais = buses, ici = [];
+    buses = vrais.slice();
+    for (; i < total && debuts[i] < jusqua; i++)
+      parPas[i % pas].forEach(n => {
+        if (!ici[n.k]){
+          const entree = hors.createGain();
+          entree.connect(vrais[n.k].input);
+          buses[n.k] = Object.assign({}, vrais[n.k], {input:entree});
+          paquets.push(ici[n.k] = {entree, fin:0});
+        }
+        fin = 0;
+        trigger(n.k, debuts[i], n.note, n.len, n.nuance);
+        ici[n.k].fin = Math.max(ici[n.k].fin, fin);
+      });
+  });
+  const debrancher = t => {
+    paquets = paquets.filter(p => {
+      if (p.fin + RENDU_MARGE > t) return true;
+      p.entree.disconnect();
+      return false;
+    });
+  };
+
+  if (!hors.suspend){                                  // navigateur sans pause : tout d un coup
+    programmer(Infinity);
+    return hors.startRendering();
   }
-  const rendu = await ctx.startRendering();
-  Object.assign(window, {});                           // (rien a faire, on restaure ci-dessous)
-  ctx = sauve.ctx; master = sauve.master; verb = sauve.verb;
-  buses = sauve.buses; noiseBuf = sauve.noiseBuf;
-  refreshGains();
-  return rendu;
+  programmer(RENDU_TRANCHE + RENDU_AVANCE);
+  const panne = new Promise((_, rejeter) => {
+    const etape = t => {
+      if (t >= duree) return;
+      hors.suspend(t).then(() => {
+        debrancher(t);
+        programmer(t + RENDU_TRANCHE + RENDU_AVANCE);
+        if (progression) progression(t / duree);
+        etape(t + RENDU_TRANCHE);
+        return hors.resume();
+      }).catch(rejeter);
+    };
+    etape(RENDU_TRANCHE);
+  });
+  return Promise.race([hors.startRendering(), panne]);
 }
 
 function wavStereo(buf){
