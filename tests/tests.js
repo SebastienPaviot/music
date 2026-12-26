@@ -308,6 +308,36 @@ groupe('Vocodeur : voix naturelle', () => {
   verifie('des trames entières', r.entiers);
   presque('sans dérive à la fin', r.ecart, 0, 0.012);
 
+  const c = ev(`(() => {
+    const plan = (texte, pas, elan) => {
+      const syl = syllabes(texte), notes = syl.map((s, i) => ({note:60, t:i * pas, d:pas}));
+      const sons = sonsDuChant(syl, notes, new Proxy({}, {get:() => [5]}));
+      const {avant, cible} = planDuChant(sons, sons.map(() => .09), notes, 1, elan);
+      return {avant, cons:consonnesDuChant(sons, avant, cible)};
+    };
+    const long = plan('noël lune', .47), vite = plan('noël lune', .15), serre = plan('noël', .47, .12);
+    const sr = 22050, y = new Float32Array(sr), sin = (a, z, g) => { for (let i = Math.floor(a*sr); i < z*sr; i++) y[i] = g * Math.sin(2 * Math.PI * 300 * i / sr); };
+    sin(.1, .28, .1); sin(.28, .6, .5); sin(.6, .7, .05); sin(.7, 1, .5);      // n faible, voyelle, t faible, voyelle
+    const bruit = Float32Array.from({length:sr}, (_, i) => .3 * Math.sin(2 * Math.PI * 5000 * i / sr)), siffle = bruit.slice();
+    articuler(siffle, sr, [{c:'s', a:.3, z:.45, v:.45}]);
+    const avant = y.slice(), f = (x, a, z) => { let s = 0; for (let i = Math.floor(a*sr); i < z*sr; i++) s += x[i] * x[i]; return 10 * Math.log10(s / ((z - a) * sr)); };
+    articuler(y, sr, [{c:'n', a:.1, z:.28, v:.28}, {c:'t', a:.6, z:.7, v:.7}]);
+    let bouge = 0; for (let i = Math.ceil(.28*sr) + 1; i < sr; i++) bouge = Math.max(bouge, Math.abs(y[i] - avant[i]));
+    return {sifflante:f(siffle, .32, .43) - f(bruit, .32, .43), long:long.cons, vite:vite.cons, serre:serre.avant, origine:ORIGINE, bouge,
+            monte:f(y, .13, .25) - f(avant, .13, .25), reste:f(y, .13, .25) - f(y, .32, .5)};
+  })()`);
+  const duree = q => q.z - q.a, dite = (l, x) => l.find(q => q.c === x && !q.fin);
+  verifie('« Noël » : le n est tenu, pas seulement dit', duree(dite(c.long, 'n')) >= .17, duree(dite(c.long, 'n')).toFixed(3));
+  verifie('« lune » : le l aussi', duree(dite(c.long, 'l')) >= .16, duree(dite(c.long, 'l')).toFixed(3));
+  egal('seule la première consonne de la phrase est en tête', c.long.map(q => q.tete).filter(Boolean).length, 1);
+  presque('elle finit pile sur la note', c.long[0].z, c.origine, 1e-6);
+  verifie('à débit rapide, la consonne laisse la place à la voyelle', c.vite.every(q => duree(q) <= .15 * .46 || q.tete), JSON.stringify(c.vite.map(duree)));
+  verifie('elle ne commence jamais avant la place disponible', c.serre >= c.origine - .12 - 1e-6, c.serre);
+  verifie('un n trop faible remonte', c.monte > 8, c.monte.toFixed(1) + ' dB');
+  verifie('sans dépasser sa voyelle', c.reste < 1, c.reste.toFixed(1) + ' dB');
+  verifie('une sifflante déjà forte n est pas poussée', c.sifflante < .1, c.sifflante.toFixed(1) + ' dB');
+  verifie('les voyelles et les occlusives ne bougent pas', c.bouge < 1e-6, c.bouge);
+
   const h = ev(`(() => {
     const sr = 22050, x = new Float32Array(sr);        // une voix fictive à 200 Hz, dix harmoniques
     for (let i = 0; i < sr; i++) for (let k = 1; k <= 10; k++) x[i] += Math.sin(2 * Math.PI * 200 * k * i / sr) / k;

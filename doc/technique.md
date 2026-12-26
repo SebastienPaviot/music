@@ -237,7 +237,11 @@ types MIME — c'est la raison d'être de `serveur.py` — et une seule synthès
    précèdent, celles de fin se logent au bout. `enTrames` arrondit en trames de 256 échantillons sans dérive.
 3. **Hauteur** (`hauteurs`, `reperes`, `recaler`). YIN lit la hauteur, un repère est posé à chaque période, et
    TD-PSOLA réespace ces périodes selon la mélodie : le timbre et la durée ne bougent pas.
-4. **Phrases** (`phrasesDuChant`). Un long texte est chanté par morceaux d'une vingtaine de syllabes au plus,
+4. **Diction** (`DICTION`, `consonnesDuChant`, `articuler`). Le modèle parle : son « n » dure environ 115 ms, trop
+   peu devant une voyelle chantée, et l'accompagnement le couvre (« Noël » s'entendait « oël »). Le plan donne aux
+   consonnes tenables une durée minimale (180 ms pour un « n »), prise sur le son précédent. `articuler` les remonte
+   ensuite au niveau de leur voyelle, surtout au-dessus de 1200 Hz. Les occlusives (p, t, k…) ne changent pas.
+5. **Phrases** (`phrasesDuChant`). Un long texte est chanté par morceaux d'une vingtaine de syllabes au plus,
    coupés aux fins de mots.
 
 `chanterPiper(texte, notes, {vibrato, vitesse, harmonie})` fait tout et renvoie un `AudioBuffer`.

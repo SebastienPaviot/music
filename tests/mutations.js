@@ -23,6 +23,12 @@ const PANNES = [
   ['le chant démarre avant l origine du temps',
    ['const depart = Math.max(0, tVoy - 0.01);', 'const depart = tVoy - 0.01;']],
 
+  ['les consonnes chantées gardent la durée de la parole (« Noël » s entend « oël »)',
+   ['(DICTION[sons[k].c] || [0])[0]', '0']],
+
+  ['les consonnes faibles restent sous la musique',
+   ['gain:clamp(but / force(q.a + 0.02, q.z - 0.01), 1, 4)', 'gain:1']],
+
   ['la résonance de corps normalisée en crête (le son ×7)',
    ['e = Math.sqrt(e);', 'e = 0; for (let i = 0; i < n; i++) e = Math.max(e, Math.abs(d[i]));']],
 

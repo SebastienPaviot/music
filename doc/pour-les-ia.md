@@ -168,8 +168,8 @@ Trois règles :
    à un nœud : c'est ainsi qu'on teste « jouer fort sonne plus fort » sans écouter.
    `__finsVers(noeud)` donne, pour chaque source, le niveau qui lui reste quand on l'arrête : une
    note coupée avant d'être éteinte claque.
-3. **Un test qui n'attrape rien ne sert à rien.** `node tests/mutations.js` réintroduit douze pannes,
-   dont onze réellement vécues (démo sans effets, chant démarrant avant l'origine, impulsion normalisée en
+3. **Un test qui n'attrape rien ne sert à rien.** `node tests/mutations.js` réintroduit seize pannes,
+   dont quinze réellement vécues (démo sans effets, chant démarrant avant l'origine, impulsion normalisée en
    crête, duplication perdant les nuances…) et exige que la suite les repère. Après avoir ajouté
    un test, ajoute la panne correspondante.
 
@@ -238,6 +238,8 @@ N'essaie pas d'utiliser `speechSynthesis` : sa sortie n'est ni capturable ni fil
 Trois voix coexistent : formants (chante, robotique), Piper chanté (`chanterPiper`) et Piper parlé. Pour juger
 un chant sans l'écouter : `hauteurs` donne la justesse note par note, et une transcription automatique
 dit si les paroles se comprennent.
+Une consonne se perd surtout en début de phrase : laisse un silence d'environ 200 ms à l'orgue, à la guitare et
+aux toms juste avant le premier mot, et garde l'écho du chant sous 0,1.
 `phonetise` consulte d'abord `lexique.js` (30 000 mots) avant ses règles — pour tester les
 règles seules, vide `window.LEXIQUE_BRUT` et remets `LEX = null`.
 

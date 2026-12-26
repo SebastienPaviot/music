@@ -3103,10 +3103,16 @@ async function parlerPiperInterne(texte, avance){
 const TRAME = 256;                                    // échantillons par trame du modèle
 const ORIGINE = 0.35;                                 // silence avant la première note d une phrase, en s
 
-// syllabes + notes -> suite de sons {ids, syl, voy} ; syl = -1 pour un silence
+// Le modèle parle : ses consonnes ont la durée de la parole, trop brève devant une voyelle tenue, et la
+// musique les couvre (« Noël » devenait « oël »). Pour chanter : durée minimale en s, et niveau visé en dB
+// par rapport à la voyelle voisine. Les occlusives (p, t, k…) n y sont pas : allonger un silence n aide pas.
+const DICTION = {n:[.18,-1], m:[.18,-1], N:[.18,-1], l:[.17,0], R:[.12,-3],
+                 v:[.12,-4], z:[.12,-5], Z:[.12,-4], s:[.15,-5], S:[.15,-4], f:[.14,-5]};
+
+// syllabes + notes -> suite de sons {ids, syl, voy, c} ; syl = -1 pour un silence
 function sonsDuChant(syl, notes, map){
   const sons = [];
-  const son = (c, i, voy) => sons.push({ids:[...API_PHON[c]].flatMap(x => map[x] || []), syl:i, voy});
+  const son = (c, i, voy) => sons.push({ids:[...API_PHON[c]].flatMap(x => map[x] || []), syl:i, voy, c});
   syl.forEach((y, i) => {
     if (i){
       const trou = notes[i].t - notes[i-1].t - notes[i-1].d;
@@ -3122,16 +3128,16 @@ function sonsDuChant(syl, notes, map){
 }
 
 // durée voulue de chaque son, en secondes : la voyelle tombe sur la note et la tient,
-// les consonnes d attaque la précèdent, celles de fin se logent au bout
-function planDuChant(sons, nat, notes, vitesse){
+// les consonnes d attaque la précèdent, celles de fin se logent au bout ; elan = place avant la première note
+function planDuChant(sons, nat, notes, vitesse, elan = 0.21){
   const n = notes.length, cible = sons.map(() => 0), somme = l => l.reduce((a, b) => a + b, 0);
   const T = notes.map(x => ORIGINE + x.t), voy = [], att = [], coda = [];
   sons.forEach((s, k) => { if (s.voy) voy[s.syl] = k; });
   for (let i = 0; i < n; i++){ att[i] = []; coda[i] = []; }
   sons.forEach((s, k) => { if (s.syl >= 0 && !s.voy) (k < voy[s.syl] ? att : coda)[s.syl].push(k); });
   const dAtt = att.map((l, i) => {
-    const d = l.map(k => clamp(nat[k] / vitesse, 0.045, 0.15)), place = i ? T[i] - T[i-1] : ORIGINE;
-    const x = Math.min(1, 0.45 * place / (somme(d) || 1));
+    const d = l.map(k => Math.max(clamp(nat[k] / vitesse, 0.045, 0.15), (DICTION[sons[k].c] || [0])[0]));
+    const x = Math.min(1, (i ? 0.45 * (T[i] - T[i-1]) : elan) / (somme(d) || 1));
     return d.map(v => v * x);
   });
   for (let i = 0; i < n; i++){
@@ -3149,6 +3155,48 @@ function planDuChant(sons, nat, notes, vitesse){
     vides.forEach(k => { cible[k] = reste / vides.length; });
   }
   return {avant:T[0] - somme(dAtt[0]), cible};
+}
+
+// place de chaque consonne dans la phrase chantée : début, fin, et début de la portion de voyelle voisine
+function consonnesDuChant(sons, avant, cible){
+  const out = [], vues = {};
+  let t = avant;
+  sons.forEach((s, k) => {
+    if (s.voy) vues[s.syl] = true;
+    else if (s.syl >= 0) out.push({c:s.c, a:t, z:t + cible[k], tete:!out.length && !vues[0], fin:!!vues[s.syl]});
+    t += cible[k];
+  });
+  let bord = 0;                                        // la voyelle commence après la dernière consonne d attaque
+  for (let i = out.length - 1; i >= 0; i--){
+    const q = out[i], suite = out[i+1];
+    bord = !q.fin && suite && !suite.fin && Math.abs(suite.a - q.z) < 1e-6 ? bord : q.z;
+    q.v = q.fin ? q.a - 0.15 : bord;
+  }
+  return out;
+}
+
+// monte les consonnes trop faibles au niveau de leur voyelle, avec un supplément d aigus où la musique
+// laisse de la place ; la première de la phrase sort du silence, elle est poussée davantage
+function articuler(y, sr, consonnes){
+  const n = y.length, aigu = new Float32Array(n), k = Math.exp(-2 * Math.PI * 1200 / sr);
+  for (let i = 0, h = 0, p = 0; i < n; i++){ h = k * (h + y[i] - p); p = y[i]; aigu[i] = h; }
+  const force = (a, z) => {
+    const i0 = Math.max(0, Math.floor(a * sr)), i1 = Math.min(n, Math.floor(z * sr));
+    let s = 0;
+    for (let i = i0; i < i1; i++) s += y[i] * y[i];
+    return Math.sqrt(s / Math.max(1, i1 - i0)) + 1e-6;
+  };
+  consonnes.filter(q => DICTION[q.c]).map(q => {       // tout mesurer avant de toucher au son
+    const but = force(q.v + 0.03, q.v + 0.15) * Math.pow(10, (DICTION[q.c][1] + (q.tete ? 2.5 : 0)) / 20);
+    return {...q, gain:clamp(but / force(q.a + 0.02, q.z - 0.01), 1, 4)};
+  }).forEach(q => {
+    const i0 = Math.max(0, Math.floor(q.a * sr)), i1 = Math.min(n, Math.floor(q.z * sr)), bord = 0.012 * sr;
+    const eclat = 'szSZf'.includes(q.c) ? 0 : q.tete ? 1.3 : 0.7;      // les sifflantes sont déjà aiguës
+    for (let i = i0; i < i1; i++){
+      const w = clamp(Math.min(i - i0, i1 - i) / bord, 0, 1);
+      y[i] = (1 - w) * y[i] + w * Math.tanh(q.gain * (y[i] + eclat * aigu[i]));
+    }
+  });
 }
 
 // hauteur de la voix par la méthode YIN, une valeur toutes les 128 échantillons (0 = non voisé)
@@ -3282,9 +3330,11 @@ async function chanterPiper(texte, notes, {vibrato = 0.35, vitesse = 1, harmonie
     const ids = [1, 0], qui = [-1, -1];                // début, blanc
     sons.forEach((s, k) => s.ids.forEach(id => { ids.push(id, 0); qui.push(k, k); }));
     ids.push(2); qui.push(-2);
+    let consonnes = [];
     const x = await synthetiser(sess, ids, [0.45, 1, 0.1], nat => {
       const parSon = sons.map((s, k) => qui.reduce((v, q, j) => v + (q === k ? nat[j] : 0), 0) * TRAME / sr);
-      const {avant, cible} = planDuChant(sons, parSon, ns, vitesse);
+      const {avant, cible} = planDuChant(sons, parSon, ns, vitesse, Math.min(0.21, t0));
+      consonnes = consonnesDuChant(sons, avant, cible);
       return enTrames(qui, nat, k => k === -1 ? avant : k === -2 ? 0.1 : cible[k], sr);
     });
     const f0 = hauteurs(x, sr), M = reperes(x, f0, sr);
@@ -3294,6 +3344,7 @@ async function chanterPiper(texte, notes, {vibrato = 0.35, vitesse = 1, harmonie
       for (let j = r; j < y.length; j++) y[j] += 0.42 * h[j-r];
     }
     resserrer(y, sr);
+    articuler(y, sr, consonnes);
     const o = Math.round((t0 - ORIGINE) * sr);
     for (let j = Math.max(0, -o); j < y.length && o + j < out.length; j++) out[o+j] += y[j];
   }
